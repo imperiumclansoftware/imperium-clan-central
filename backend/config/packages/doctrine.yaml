@@ -1,0 +1,35 @@
+doctrine:
+    dbal:
+        url: '%env(resolve:DATABASE_URL)%'
+        # Les tables des plugins (plugin_{éditeur}_{nom}_…) appartiennent à leurs propres migrations :
+        # les migrations du cœur (doctrine:migrations:diff) ne doivent jamais les voir ni les modifier.
+        # (plugin_operation, table du cœur, n'est pas concernée.)
+        schema_filter: '~^(?!plugin_[a-z0-9]+_[a-z0-9]+_)~'
+        profiling_collect_backtrace: '%kernel.debug%'
+    orm:
+        validate_xml_mapping: true
+        naming_strategy: doctrine.orm.naming_strategy.underscore
+        auto_mapping: true
+        mappings:
+            App:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Entity'
+                prefix: 'App\Entity'
+
+when@prod:
+    doctrine:
+        orm:
+            query_cache_driver:
+                type: pool
+                pool: doctrine.system_cache_pool
+            result_cache_driver:
+                type: pool
+                pool: doctrine.result_cache_pool
+    framework:
+        cache:
+            pools:
+                doctrine.result_cache_pool:
+                    adapter: cache.app
+                doctrine.system_cache_pool:
+                    adapter: cache.system

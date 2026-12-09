@@ -1,0 +1,56 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Plugin\Package;
+
+use App\Plugin\InvalidPluginException;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+
+/**
+ * Vérifie la signature Ed25519 (libsodium) d'une version de plugin publiée sur le market.
+ *
+ * Le market signe la déclaration canonique ci-dessous, qui lie l'empreinte SHA-256 de l'archive
+ * à l'identifiant et à la version : impossible de rejouer l'archive signée d'un autre plugin
+ * ou d'une autre version. Seules les clés publiques de ICC_PLUGIN_TRUSTED_KEYS sont acceptées.
+ */
+final readonly class SignatureVerifier
+{
+    private const string STATEMENT_PREFIX = 'ICC-PLUGIN-V1';
+
+    /** @var array<string, string> keyId → clé publique brute (32 octets) */
+    private array $trustedKeys;
+
+    public function __construct(#[Autowire('%env(json:ICC_PLUGIN_TRUSTED_KEYS)%')] mixed $trustedKeys)
+    {
+        $keys = [];
+        foreach (\is_array($trustedKeys) ? $trustedKeys : [] as $keyId => $publicKey) {
+            $raw = \is_string($publicKey) ? base64_decode($publicKey, true) : false;
+            if (!\is_string($keyId) || 1 !== preg_match('/^[A-Za-z0-9._-]{1,64}$/', $keyId)
+                || false === $raw || \SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES !== \strlen($raw)) {
+                throw new \InvalidArgumentException('ICC_PLUGIN_TRUSTED_KEYS : clé publique Ed25519 invalide.');
+            }
+            $keys[$keyId] = $raw;
+        }
+        $this->trustedKeys = $keys;
+    }
+
+    public static function statement(string $pluginId, string $version, string $sha256): string
+    {
+        return self::STATEMENT_PREFIX."\n".$pluginId."\n".$version."\n".strtolower($sha256);
+    }
+
+    public function verify(string $pluginId, string $version, string $sha256, string $keyId, string $signatureBase64): void
+    {
+        $publicKey = $this->trustedKeys[$keyId] ?? null;
+        if (null === $publicKey) {
+            throw new InvalidPluginException('Clé de signature "{key}" non approuvée par cette instance.', ['key' => mb_substr($keyId, 0, 64)]);
+        }
+
+        $signature = base64_decode($signatureBase64, true);
+        if (false === $signature || \SODIUM_CRYPTO_SIGN_BYTES !== \strlen($signature)
+            || !sodium_crypto_sign_verify_detached($signature, self::statement($pluginId, $version, $sha256), $publicKey)) {
+            throw new InvalidPluginException('Signature du paquet invalide.');
+        }
+    }
+}

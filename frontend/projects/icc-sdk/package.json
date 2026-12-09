@@ -1,0 +1,11 @@
+{
+  "name": "icc-sdk",
+  "version": "0.1.0",
+  "description": "SDK d'Imperium Clan Central pour le cœur et les plugins : traduction, dates, monnaies. Partagé en singleton par Native Federation.",
+  "private": true,
+  "peerDependencies": {
+    "@angular/common": "~22.2.7",
+    "@angular/core": "~22.2.7",
+    "rxjs": "~7.8.0"
+  }
+}

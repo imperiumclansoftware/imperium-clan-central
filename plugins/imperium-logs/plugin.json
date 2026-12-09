@@ -1,0 +1,63 @@
+{
+    "schema": 1,
+    "id": "imperium.logs",
+    "name": "Journaux",
+    "version": "1.2.0",
+    "type": "admin",
+    "description": "Consultez les journaux de l’application depuis l’Administration : filtres par niveau, canal, période et texte, détail et contexte de chaque entrée, purge, durée de conservation et niveau de journalisation réglables.",
+    "vendor": "Imperium Clan Software",
+    "core": "^0.1",
+    "backend": {
+        "namespace": "Plugin\\Imperium\\Logs\\",
+        "bundle": "Plugin\\Imperium\\Logs\\LogsPlugin"
+    },
+    "permissions": [
+        {
+            "code": "view",
+            "label": "Consulter les journaux",
+            "description": "Lire les entrées et leur contexte (peut contenir des adresses IP et identifiants)."
+        },
+        {
+            "code": "purge",
+            "label": "Purger les journaux",
+            "description": "Supprimer des entrées avant la fin de leur durée de conservation."
+        },
+        {
+            "code": "configure",
+            "label": "Configurer la journalisation",
+            "description": "Niveau minimal, canaux enregistrés et durée de conservation."
+        }
+    ],
+    "frontend": {
+        "remoteEntry": "remoteEntry.json",
+        "exposedModule": "./routes",
+        "menu": [
+            {
+                "label": "Journaux",
+                "path": "",
+                "icon": "scroll-text",
+                "permission": "view"
+            }
+        ]
+    },
+    "roles": [
+        {
+            "code": "reader",
+            "name": "Lecteur des journaux",
+            "description": "Consulte les journaux pour diagnostiquer un problème.",
+            "permissions": [
+                "view"
+            ]
+        },
+        {
+            "code": "operator",
+            "name": "Exploitant des journaux",
+            "description": "Consulte, purge et règle la journalisation.",
+            "permissions": [
+                "view",
+                "purge",
+                "configure"
+            ]
+        }
+    ]
+}

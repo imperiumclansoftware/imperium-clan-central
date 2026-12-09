@@ -1,0 +1,75 @@
+{
+    "schema": 1,
+    "id": "imperium.i18n",
+    "name": "Traductions",
+    "version": "1.1.1",
+    "type": "admin",
+    "description": "Traduisez l’interface et les messages de l’application : langues proposées, formats des dates et de la monnaie, outil de traduction des chaînes du cœur et de chaque plugin avec filtre des manquantes, partage des traductions via le market.",
+    "vendor": "Imperium Clan Software",
+    "core": "^0.1",
+    "backend": {
+        "namespace": "Plugin\\Imperium\\I18n\\",
+        "bundle": "Plugin\\Imperium\\I18n\\I18nPlugin"
+    },
+    "permissions": [
+        {
+            "code": "translate",
+            "label": "Traduire les chaînes",
+            "description": "Saisir, corriger ou effacer les traductions du cœur et des plugins."
+        },
+        {
+            "code": "configure",
+            "label": "Configurer les langues et formats",
+            "description": "Langues proposées aux utilisateurs, langue par défaut et monnaie."
+        },
+        {
+            "code": "publish",
+            "label": "Partager les traductions sur le market",
+            "description": "Envoyer les traductions de l’instance à la modération du market et importer les paquets validés."
+        }
+    ],
+    "frontend": {
+        "remoteEntry": "remoteEntry.json",
+        "exposedModule": "./routes",
+        "menu": [
+            {
+                "label": "Traductions",
+                "path": "",
+                "icon": "languages",
+                "permission": "translate"
+            },
+            {
+                "label": "Langues et formats",
+                "path": "langues",
+                "icon": "globe",
+                "permission": "configure"
+            },
+            {
+                "label": "Traductions sur le market",
+                "path": "market",
+                "icon": "share-2",
+                "permission": "publish"
+            }
+        ]
+    },
+    "roles": [
+        {
+            "code": "translator",
+            "name": "Traducteur",
+            "description": "Traduit les chaînes de l’interface et des messages.",
+            "permissions": [
+                "translate"
+            ]
+        },
+        {
+            "code": "manager",
+            "name": "Responsable des traductions",
+            "description": "Traduit, choisit les langues et formats, partage les traductions sur le market.",
+            "permissions": [
+                "translate",
+                "configure",
+                "publish"
+            ]
+        }
+    ]
+}

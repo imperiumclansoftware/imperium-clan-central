@@ -1,0 +1,21 @@
+# Seulement les sources : dépendances et builds sont faits dans l'image
+**/.git
+**/.idea
+**/.vscode
+**/node_modules
+**/.angular
+frontend/dist
+backend/vendor
+backend/var
+backend/.phpunit.cache
+backend/.php-cs-fixer.cache
+backend/tests
+backend/phpunit.dist.xml
+# Secrets d'une installation locale
+**/.env.local
+**/.env.*.local
+docker/.env
+# Outils et exemples de développement
+tools
+examples
+.github

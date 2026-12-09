@@ -1,0 +1,85 @@
+# Imperium Clan Central avec sa base et le worker des plugins.
+#   cp docker/.env.example docker/.env  (puis remplissez-le)
+#   docker compose -f docker/compose.yaml --env-file docker/.env up -d
+#   Premier administrateur : docker compose -f docker/compose.yaml exec app php bin/console app:user:create vous@example.fr --admin
+
+x-icc-environment: &icc-environment
+  APP_SECRET: ${APP_SECRET:?APP_SECRET à renseigner (openssl rand -hex 32)}
+  # Chiffre les secrets stockés en base (mot de passe SMTP). Ne jamais la changer sans ressaisir ces secrets.
+  ICC_DATA_KEY: ${ICC_DATA_KEY:?ICC_DATA_KEY à renseigner (openssl rand -base64 32)}
+  DATABASE_URL: postgresql://icc:${POSTGRES_PASSWORD}@database:5432/icc?serverVersion=16&charset=utf8
+  DEFAULT_URI: ${ICC_URL:-http://localhost:8080}
+  TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+  ICC_MARKETPLACE_URL: ${ICC_MARKETPLACE_URL:?ICC_MARKETPLACE_URL à renseigner}
+  ICC_MARKETPLACE_TOKEN: ${ICC_MARKETPLACE_TOKEN:-}
+  ICC_PLUGIN_TRUSTED_KEYS: ${ICC_PLUGIN_TRUSTED_KEYS:?ICC_PLUGIN_TRUSTED_KEYS à renseigner (clés publiques du market)}
+  ICC_SAFE_MODE: ${ICC_SAFE_MODE:-0}
+  # Verrou des opérations sur les plugins, partagé par les conteneurs via PostgreSQL.
+  LOCK_DSN: postgresql+advisory://icc:${POSTGRES_PASSWORD}@database:5432/icc
+
+services:
+  app:
+    image: ${ICC_IMAGE:-iemperor/imperium-clan-central}:${ICC_VERSION:-latest}
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        # 1 = ffmpeg, yt-dlp et gallery-dl pour le plugin imperium.downloader
+        ICC_MEDIA_TOOLS: ${ICC_MEDIA_TOOLS:-0}
+    restart: unless-stopped
+    ports:
+      - "${ICC_PORT:-8080}:80"
+    environment: *icc-environment
+    volumes:
+      - icc_data:/data
+    depends_on:
+      database:
+        condition: service_healthy
+
+  # Installe, met à jour, active… les plugins. Il s'arrête de lui-même après chaque bascule
+  # du registre pour recharger les plugins : « restart: unless-stopped » le relance aussitôt.
+  worker:
+    image: ${ICC_IMAGE:-iemperor/imperium-clan-central}:${ICC_VERSION:-latest}
+    restart: unless-stopped
+    command: ["php", "bin/console", "messenger:consume", "plugins", "--time-limit=3600", "--memory-limit=256M"]
+    environment: *icc-environment
+    healthcheck:
+      disable: true
+    volumes:
+      - icc_data:/data
+    depends_on:
+      app:
+        condition: service_healthy
+
+  # Tâches de fond des plugins (ex. téléchargements de médias, ADR 0011). S'arrête aussi à chaque bascule du registre.
+  jobs:
+    image: ${ICC_IMAGE:-iemperor/imperium-clan-central}:${ICC_VERSION:-latest}
+    restart: unless-stopped
+    command: ["php", "bin/console", "messenger:consume", "plugin_jobs", "--time-limit=3600", "--memory-limit=256M"]
+    environment: *icc-environment
+    healthcheck:
+      disable: true
+    volumes:
+      - icc_data:/data
+    depends_on:
+      app:
+        condition: service_healthy
+
+  database:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: icc
+      POSTGRES_USER: icc
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD à renseigner}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-d", "icc", "-U", "icc"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - database_data:/var/lib/postgresql/data
+
+volumes:
+  icc_data:
+  database_data:

@@ -1,0 +1,29 @@
+framework:
+    messenger:
+        failure_transport: failed
+
+        transports:
+            # Opérations sur les plugins : un seul worker les consomme (bin/console messenger:consume plugins).
+            # Pas de nouvelle tentative automatique : une installation échouée est relancée par l'administrateur.
+            plugins:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options: { queue_name: plugins }
+                retry_strategy: { max_retries: 0 }
+            # Tâches de fond des plugins (cœur ≥ 0.1.4, ADR 0011) : consommées par un worker séparé
+            # (bin/console messenger:consume plugin_jobs) pour ne jamais retarder une opération sur les plugins.
+            # Un plugin y route ses messages depuis prependExtension(). Pas de nouvelle tentative : le plugin gère l'échec.
+            plugin_jobs:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options: { queue_name: plugin_jobs }
+                retry_strategy: { max_retries: 0 }
+            failed: 'doctrine://default?queue_name=failed'
+
+        routing:
+            App\Message\PluginOperationMessage: plugins
+
+when@test:
+    framework:
+        messenger:
+            transports:
+                plugins: 'in-memory://'
+                plugin_jobs: 'in-memory://'

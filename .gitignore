@@ -1,0 +1,7 @@
+.DS_Store
+.idea/
+docker/.env
+
+# Outils locaux (hooks graphify, graphe généré)
+.claude/
+graphify-out/
