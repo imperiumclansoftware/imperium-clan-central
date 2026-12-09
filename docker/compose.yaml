@@ -1,18 +1,20 @@
 # Imperium Clan Central avec sa base et le worker des plugins.
 #   cp docker/.env.example docker/.env  (puis remplissez-le)
 #   docker compose -f docker/compose.yaml --env-file docker/.env up -d
-#   Premier administrateur : docker compose -f docker/compose.yaml exec app php bin/console app:user:create vous@example.fr --admin
+#   Premier administrateur : docker compose -f docker/compose.yaml exec app cat /data/premier-administrateur.txt
 
 x-icc-environment: &icc-environment
-  APP_SECRET: ${APP_SECRET:?APP_SECRET à renseigner (openssl rand -hex 32)}
-  # Chiffre les secrets stockés en base (mot de passe SMTP). Ne jamais la changer sans ressaisir ces secrets.
-  ICC_DATA_KEY: ${ICC_DATA_KEY:?ICC_DATA_KEY à renseigner (openssl rand -base64 32)}
+  # APP_SECRET et ICC_DATA_KEY sont générés au premier lancement dans le volume (/data/.env.prod.local).
+  # Pour fournir les vôtres, ajoutez-les ici (une valeur fournie est prioritaire).
+  # Premier administrateur, créé si aucun compte n'existe (mot de passe dans /data/premier-administrateur.txt)
+  ICC_ADMIN_EMAIL: ${ICC_ADMIN_EMAIL:-admin@example.com}
   DATABASE_URL: postgresql://icc:${POSTGRES_PASSWORD}@database:5432/icc?serverVersion=16&charset=utf8
   DEFAULT_URI: ${ICC_URL:-http://localhost:8080}
   TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
   ICC_MARKETPLACE_URL: ${ICC_MARKETPLACE_URL:?ICC_MARKETPLACE_URL à renseigner}
   ICC_MARKETPLACE_TOKEN: ${ICC_MARKETPLACE_TOKEN:-}
-  ICC_PLUGIN_TRUSTED_KEYS: ${ICC_PLUGIN_TRUSTED_KEYS:?ICC_PLUGIN_TRUSTED_KEYS à renseigner (clés publiques du market)}
+  # Clés publiques approuvées du market (php bin/console market:public-key sur le market)
+  ICC_PLUGIN_TRUSTED_KEYS: ${ICC_PLUGIN_TRUSTED_KEYS:-{}}
   ICC_SAFE_MODE: ${ICC_SAFE_MODE:-0}
   # Verrou des opérations sur les plugins, partagé par les conteneurs via PostgreSQL.
   LOCK_DSN: postgresql+advisory://icc:${POSTGRES_PASSWORD}@database:5432/icc

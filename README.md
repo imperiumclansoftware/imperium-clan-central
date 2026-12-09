@@ -81,8 +81,13 @@ avec Journaux et Traduction) : `ICC_MARKETPLACE_URL` = son adresse, `ICC_PLUGIN_
 ```bash
 cp docker/.env.example docker/.env          # puis remplissez-le
 docker compose -f docker/compose.yaml --env-file docker/.env up -d    # --build pour construire l'image localement
-docker compose -f docker/compose.yaml exec app php bin/console app:user:create vous@example.fr --admin
+docker compose -f docker/compose.yaml exec app cat /data/premier-administrateur.txt   # premier administrateur
 ```
+
+Premier lancement : `APP_SECRET` et `ICC_DATA_KEY` sont générés dans `/data/.env.prod.local` (lu par Symfony via le lien
+`/app/.env.prod.local`, workers et `docker exec` compris ; une variable d'environnement non vide reste prioritaire), puis
+`app:admin:bootstrap` crée l'administrateur `ICC_ADMIN_EMAIL` si aucun compte n'existe, avec un mot de passe aléatoire
+écrit dans `/data/premier-administrateur.txt` (mode 600, jamais journalisé). Présentation Docker Hub : `DOCKERHUB.md`.
 
 Le volume `/data` (plugins installés et caches compilés) est partagé par `app` et `worker`.
 `ICC_SAFE_MODE=1` démarre sans plugin en cas de problème.

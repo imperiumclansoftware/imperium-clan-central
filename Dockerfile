@@ -61,6 +61,7 @@ COPY backend/ ./
 COPY --from=frontend /build/dist/frontend/browser/ ./public/
 RUN composer dump-autoload --no-dev --classmap-authoritative \
     && mkdir -p /data var \
+    && ln -s /data/.env.prod.local .env.prod.local \
     && chown -R www-data:www-data /data var \
     && setcap CAP_NET_BIND_SERVICE=+eip /usr/local/bin/frankenphp
 
