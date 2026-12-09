@@ -44,7 +44,7 @@ x-icc-environment: &icc-environment
   ICC_ADMIN_EMAIL: ${ICC_ADMIN_EMAIL:-admin@example.com}
   ICC_MARKETPLACE_URL: ${ICC_MARKETPLACE_URL:?}
   ICC_MARKETPLACE_TOKEN: ${ICC_MARKETPLACE_TOKEN:-}
-  ICC_PLUGIN_TRUSTED_KEYS: ${ICC_PLUGIN_TRUSTED_KEYS:?}
+  ICC_PLUGIN_TRUSTED_KEYS: ${ICC_PLUGIN_TRUSTED_KEYS:-{}}   # vide = aucune installation de plugin possible
   # Verrou des opérations sur les plugins, partagé par les conteneurs
   LOCK_DSN: postgresql+advisory://icc:${POSTGRES_PASSWORD}@database:5432/icc
 
