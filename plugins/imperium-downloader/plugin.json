@@ -2,7 +2,7 @@
     "schema": 1,
     "id": "imperium.downloader",
     "name": "Téléchargeur de médias",
-    "version": "1.3.0",
+    "version": "1.4.1",
     "type": "feature",
     "description": "Téléchargez les vidéos, photos et sons d’une publication Instagram, Facebook, TikTok ou YouTube dans votre bibliothèque : file d’attente en tâche de fond, aperçu, conservation limitée, quotas par membre et cookies de connexion chiffrés pour les contenus réservés aux comptes.",
     "vendor": "Imperium Clan Software",
@@ -45,6 +45,23 @@
     "frontend": {
         "remoteEntry": "remoteEntry.json",
         "exposedModule": "./routes",
+        "widgetsModule": "./widgets",
+        "widgets": [
+            {
+                "code": "latest-accounts",
+                "title": "Derniers comptes téléchargés",
+                "description": "Carrousel de dix images, une par compte : le dernier téléchargement des comptes les plus récents d’un réseau social (au choix pour chaque widget), avec un lien vers leurs publications téléchargées.",
+                "icon": "image",
+                "permission": "download",
+                "defaultSize": {
+                    "w": 6,
+                    "h": 4
+                },
+                "minW": 3,
+                "minH": 3,
+                "maxInstances": 6
+            }
+        ],
         "menu": [
             {
                 "label": "Téléchargements",

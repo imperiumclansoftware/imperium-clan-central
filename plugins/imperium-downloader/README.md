@@ -9,6 +9,9 @@ Facebook, TikTok ou YouTube** et récupèrent ses vidéos, photos ou sa piste au
 - Bibliothèque regroupée par réseau social (onglets) puis par compte ; retrait d'un média d'un carrousel.
 - Parcours d'un compte public (profil Instagram ou TikTok, chaîne YouTube, photos d'une page Facebook) : vignettes,
   aperçu plein fenêtre, lien vers chaque publication et ajout à la bibliothèque en un clic.
+- Widget d’accueil « Derniers comptes téléchargés » (plusieurs instances, réseau au choix pour chacune) : carrousel d’une image
+  par compte, tirée de son dernier téléchargement, avec un lien vers ses publications dans la bibliothèque
+  (`/p/imperium.downloader?platform=…&account=…`).
 - Conservation limitée (30 jours par défaut), espace et nombre de téléchargements limités par membre.
 - Droits `download` (rôle « Utilisateur du téléchargeur ») et `manage` (« Gestionnaire » : tous les téléchargements,
   état des outils, détail technique des erreurs).

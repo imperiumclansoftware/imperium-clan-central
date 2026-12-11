@@ -96,6 +96,41 @@ final class ListingParser
     }
 
     /**
+     * Position de la publication suivante, ajoutée par le script de parcours d'Instagram ([-2, {cursor, skip}]).
+     *
+     * @return array{cursor: string|null, skip: int}|null
+     */
+    public static function nextPosition(string $json): ?array
+    {
+        $messages = json_decode($json, true, 64);
+        foreach (\is_array($messages) ? $messages : [] as $message) {
+            if (\is_array($message) && -2 === ($message[0] ?? null)) {
+                return self::position($message[1] ?? null);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Curseur opaque de l'API (caractères sûrs, longueur bornée) et décalage dans la page qu'il ouvre.
+     *
+     * @return array{cursor: string|null, skip: int}|null
+     */
+    public static function position(mixed $value): ?array
+    {
+        if (!\is_array($value) || !\is_int($value['skip'] ?? null) || $value['skip'] < 0 || $value['skip'] > 1000) {
+            return null;
+        }
+        $cursor = $value['cursor'] ?? null;
+        if (null !== $cursor && (!\is_string($cursor) || 1 !== preg_match('/^[A-Za-z0-9_=:.|-]{1,1024}$/', $cursor))) {
+            return null;
+        }
+
+        return ['cursor' => $cursor, 'skip' => $value['skip']];
+    }
+
+    /**
      * @param array<mixed> $meta
      *
      * @return Post|null

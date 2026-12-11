@@ -71,6 +71,13 @@ export interface DownloadPage {
   readonly accounts: readonly { readonly author: string | null; readonly count: number }[];
 }
 
+/** Compte récemment téléchargé (widget) : son dernier téléchargement terminé et son nombre de publications. */
+export interface LatestAccount {
+  readonly author: string;
+  readonly count: number;
+  readonly download: MediaDownload;
+}
+
 /** Filtre de compte : undefined = tous, null = auteur inconnu. */
 export type AccountFilter = string | null | undefined;
 
@@ -132,6 +139,10 @@ export class DownloaderApi {
 
   status(): Observable<DownloaderStatus> {
     return this.http.get<DownloaderStatus>(`${API}/status`);
+  }
+
+  latestAccounts(scope: 'mine' | 'all', platform: PlatformId | ''): Observable<{ accounts: readonly LatestAccount[] }> {
+    return this.http.get<{ accounts: readonly LatestAccount[] }>(`${API}/widget/latest-accounts`, { params: { scope, platform } });
   }
 
   session(): Observable<{ user: { permissions: string[] } | null }> {

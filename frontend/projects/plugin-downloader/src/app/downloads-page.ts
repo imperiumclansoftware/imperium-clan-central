@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import {
   UiAlert, UiBadge, UiButton, UiCard, UiDialog, UiDialogFooter, UiLoader, UiRadio, UiRadioGroup, UiTab, UiTabs, UiTextField,
 } from 'ic-angular-uikit';
@@ -256,6 +257,16 @@ export class DownloadsPage {
   private readonly hasActive = computed(() => this.items().some((d) => d.status === 'queued' || d.status === 'running'));
 
   constructor() {
+    // Lien d'un widget : ?platform=instagram&account=nom ouvre la bibliothèque filtrée sur ce compte.
+    const query = inject(ActivatedRoute).snapshot.queryParamMap;
+    const platform = query.get('platform');
+    if (platform && (PLATFORM_IDS as readonly string[]).includes(platform)) {
+      this.platform.set(platform as PlatformId);
+    }
+    const account = query.get('account')?.trim();
+    if (account) {
+      this.account.set(account.slice(0, 200));
+    }
     this.loadStatus();
     this.api.session().subscribe((s) => this.manager.set(new Set(s.user?.permissions ?? []).has(PERMISSIONS.manage)));
     this.load(1);

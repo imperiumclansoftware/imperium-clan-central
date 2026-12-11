@@ -43,6 +43,7 @@ final class DownloadController extends AbstractController
     use ApiErrors;
 
     private const int MAX_PAGE_SIZE = 50;
+    private const int WIDGET_ACCOUNTS = 10;
     private const int MAX_ACCOUNTS = 100;
     private const string PERMISSION_DOWNLOAD = 'imperium.downloader.download';
     private const string PERMISSION_MANAGE = 'imperium.downloader.manage';
@@ -153,6 +154,58 @@ final class DownloadController extends AbstractController
             ->setFirstResult(($page - 1) * $size)->setMaxResults($size)->getQuery()->getResult();
 
         return $this->json(['items' => array_map($this->output(...), $items), 'total' => $total, 'page' => $page, 'counts' => $counts, 'accounts' => $accounts]);
+    }
+
+    /**
+     * Widget « Derniers comptes » : le dernier téléchargement terminé de chacun des comptes (auteurs) les plus
+     * récemment téléchargés d'un réseau, avec le nombre de publications du compte. Même portée que la bibliothèque.
+     */
+    #[Route('/widget/latest-accounts', name: 'widget_latest', methods: ['GET'])]
+    #[IsGranted(self::PERMISSION_DOWNLOAD)]
+    public function latestAccounts(
+        #[CurrentUser] User $user,
+        #[MapQueryParameter] string $scope = 'mine',
+        #[MapQueryParameter] string $platform = '',
+        #[MapQueryParameter] int $limit = self::WIDGET_ACCOUNTS,
+    ): JsonResponse {
+        $limit = max(1, min($limit, self::WIDGET_ACCOUNTS));
+        $all = 'all' === $scope;
+        if ($all && !$this->isGranted(self::PERMISSION_MANAGE)) {
+            throw $this->createAccessDeniedException();
+        }
+        $repository = $this->em->getRepository(MediaDownload::class);
+        $base = $repository->createQueryBuilder('d')
+            ->andWhere('d.status = :done')->setParameter('done', MediaDownload::DONE)
+            ->andWhere('d.author IS NOT NULL');
+        if (!$all) {
+            $base->andWhere('d.owner = :owner')->setParameter('owner', $user);
+        }
+        $filter = Platform::tryFrom($platform);
+        if (null !== $filter) {
+            $base->andWhere('d.platform = :platform')->setParameter('platform', $filter);
+        }
+
+        $accounts = [];
+        $rows = (clone $base)->select('d.author AS author', 'MAX(d.createdAt) AS latest', 'COUNT(d.id) AS n')
+            ->groupBy('d.author')->orderBy('latest', 'DESC')->addOrderBy('d.author', 'ASC')
+            ->setMaxResults($limit)->getQuery()->getArrayResult();
+        foreach ($rows as $row) {
+            $author = \is_array($row) ? ($row['author'] ?? null) : null;
+            $count = \is_array($row) ? ($row['n'] ?? null) : null;
+            if (!\is_string($author) || !is_numeric($count)) {
+                continue;
+            }
+            /** @var MediaDownload|null $latest */
+            $latest = (clone $base)->join('d.owner', 'o')->addSelect('o')
+                ->andWhere('d.author = :author')->setParameter('author', $author)
+                ->orderBy('d.createdAt', 'DESC')->addOrderBy('d.id', 'DESC')
+                ->setMaxResults(1)->getQuery()->getOneOrNullResult();
+            if (null !== $latest) {
+                $accounts[] = ['author' => $author, 'count' => (int) $count, 'download' => $this->output($latest)];
+            }
+        }
+
+        return $this->json(['accounts' => $accounts]);
     }
 
     #[Route('/downloads', name: 'create', methods: ['POST'])]

@@ -172,4 +172,19 @@ final class DownloaderBrowseTest extends TestCase
         self::assertContains('--dump-json', $galleryDl);
         self::assertNotContains('--cookies', $galleryDl);
     }
+
+    public function testInstagramListingResumesFromAValidatedPosition(): void
+    {
+        $command = AccountBrowser::listingCommand('/opt/tools/bin/python', AccountUrl::parse('@someone', Platform::Instagram), 'QVFDabc_-123==', 4, 2, '/w/cookies.txt');
+        self::assertSame(['/opt/tools/bin/python', '-I', '-c'], \array_slice($command, 0, 3));
+        self::assertSame(['https://www.instagram.com/someone/posts/', '/w/cookies.txt', 'QVFDabc_-123==', '4', '2', '12'], \array_slice($command, 4));
+
+        $output = json_encode([[2, ['post_shortcode' => 'ABCDEFG']], [-2, ['cursor' => 'QVFDnext', 'skip' => 3]]], \JSON_THROW_ON_ERROR);
+        self::assertSame(['cursor' => 'QVFDnext', 'skip' => 3], ListingParser::nextPosition($output));
+        self::assertNull(ListingParser::nextPosition('[[2, {}]]'), 'Pas de position : dernière page.');
+        self::assertSame(['cursor' => null, 'skip' => 13], ListingParser::position(['cursor' => null, 'skip' => 13]));
+        self::assertNull(ListingParser::position(['cursor' => "--option\nx", 'skip' => 0]));
+        self::assertNull(ListingParser::position(['cursor' => 'abc', 'skip' => -1]));
+        self::assertNull(ListingParser::position('abc'));
+    }
 }

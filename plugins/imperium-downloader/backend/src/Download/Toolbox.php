@@ -35,6 +35,26 @@ final class Toolbox
         return $this->paths[$tool->value];
     }
 
+    /**
+     * Interpréteur Python d'un outil installé par pip (lu sur la ligne « #! » de son script), pour utiliser sa
+     * bibliothèque directement. Null pour un binaire autonome ou une ligne inattendue : on s'en tient alors à l'outil.
+     */
+    public function python(Tool $tool): ?string
+    {
+        $path = $this->path($tool);
+        $handle = null === $path ? false : @fopen($path, 'r');
+        if (false === $handle) {
+            return null;
+        }
+        $line = fgets($handle, 256);
+        fclose($handle);
+        if (false === $line || 1 !== preg_match('~^#!(/[\w./-]+/python3?(?:\.\d+)?)\s*$~', $line, $match)) {
+            return null;
+        }
+
+        return is_file($match[1]) && is_executable($match[1]) ? $match[1] : null;
+    }
+
     /** @return array<string, array{available: bool, version: string|null}> */
     public function status(): array
     {

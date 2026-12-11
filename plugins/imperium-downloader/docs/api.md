@@ -13,6 +13,7 @@ Préfixe `/api/ext/imperium.downloader`, membre connecté. Droit `imperium.downl
 | DELETE | `/downloads/{id}` | Supprime l'entrée et ses fichiers (204) ; 409 s'il est en cours |
 | DELETE | `/downloads/{id}/files/{file}` | Retire un média d'une publication à plusieurs médias ; renvoie le téléchargement ; 409 pour le dernier média |
 | GET | `/downloads/{id}/files/{file}?inline=1` | Fichier (pièce jointe, ou affichage pour l'aperçu) ; Range pris en charge |
+| GET | `/widget/latest-accounts?scope=mine\|all&platform=` | Widget : les 10 comptes (auteurs connus) les plus récemment téléchargés, chacun avec `count` et `download` (son dernier téléchargement terminé) ; `all` exige `manage` |
 | GET | `/accounts?account=&platform=&page=` | Publications d'un compte public, 12 par page (20 pages au plus) : lien du profil ou `@nom` + `platform` ; 422 compte refusé, 429 trop de parcours, 502 plateforme injoignable ou connexion requise |
 | GET | `/thumbnail?t=` | Vignette d'une publication parcourue, relayée depuis le CDN de la plateforme ; jeton signé (HMAC, 6 h) fourni par `/accounts`, sinon 404 |
 
