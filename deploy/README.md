@@ -150,6 +150,10 @@ docker compose logs -f icc market                 # journaux
 docker compose exec icc php bin/console list      # commandes d'administration
 ```
 
+**Plugin de téléchargement** (`imperium.downloader`) : il a besoin de ffmpeg, yt-dlp et gallery-dl, présents
+seulement dans l'image `media`. Mettez `ICC_VERSION=media` dans `.env` puis `docker compose pull && docker compose up -d`
+(icc, icc-worker et icc-jobs prennent la même image). yt-dlp évolue souvent : refaites un `pull` régulièrement.
+
 **Sauvegardes** : les volumes `imperium_icc_data` et `imperium_market_data` (clés générées, plugins, archives) et
 les bases (`docker compose exec icc-database pg_dump -U icc icc`, `docker compose exec market-database pg_dump -U
 market market`). Perdre `imperium_icc_data` rend illisibles les secrets chiffrés en base ; perdre

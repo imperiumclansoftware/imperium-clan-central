@@ -93,8 +93,12 @@ les secrets déjà stockés en base (mot de passe SMTP, réglages secrets des pl
 
 ## Tags
 
+Pour le plugin de téléchargement (`imperium.downloader`), prenez une image `media` : `ICC_VERSION=media` dans le `.env`.
+yt-dlp évolue souvent : faites régulièrement `docker compose pull`.
+
 | Tag | Contenu |
 |---|---|
+| `0.1.7-media`, `media` | Même version que `0.1.7`, avec ffmpeg, yt-dlp et gallery-dl pour le plugin de téléchargement (`imperium.downloader`) |
 | `0.1.7`, `latest` | Market demandé et testé au premier lancement (plus de `ICC_MARKETPLACE_URL` obligatoire), clé approuvée dans l'interface |
 | `0.1.6` | Installation sans secret : mot de passe PostgreSQL généré, premier administrateur créé depuis l'interface, compose complet instance + market |
 | `0.1.5` | Secrets et premier administrateur créés au premier lancement |
