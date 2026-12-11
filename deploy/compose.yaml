@@ -1,0 +1,157 @@
+# Imperium Clan Central + Imperium Clan Market sur le même serveur, chacun avec sa base PostgreSQL.
+# Aucun secret à fournir : tout est généré au premier lancement, dans les volumes.
+#
+#   cp .env.example .env        → adresses publiques des deux applications (derrière votre reverse proxy HTTPS)
+#   docker compose up -d
+#   docker compose logs icc market   → codes d'installation des premiers administrateurs
+#
+# Les deux applications écoutent en HTTP sur 127.0.0.1 (ICC_PORT, MARKET_PORT) : votre reverse proxy les publie
+# en HTTPS (voir README.md). Le market publie sa clé de signature pour l'instance (volume market_public) : les
+# plugins qu'il distribue sont approuvés sans configuration.
+name: imperium
+
+# PostgreSQL sans mot de passe à fournir : au premier lancement, le conteneur génère le mot de passe dans le volume
+# partagé (lu par l'application, en lecture seule) ; à chaque démarrage il le réapplique au compte (socket local),
+# si bien qu'une base déjà initialisée et un mot de passe changé ou perdu ne se contredisent jamais.
+# POSTGRES_PASSWORD, si vous le fournissez, n'est utilisé que pour créer ce fichier (reprise d'une installation).
+x-postgres: &postgres
+  image: postgres:16-alpine
+  restart: unless-stopped
+  entrypoint:
+    - /bin/sh
+    - -c
+    - |
+      set -u
+      f=/run/db-secret/password
+      if [ ! -s "$$f" ]; then
+        if [ -n "$${POSTGRES_PASSWORD:-}" ]; then printf '%s' "$$POSTGRES_PASSWORD" > "$$f.tmp"
+        else head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n' > "$$f.tmp"; fi
+        chmod 644 "$$f.tmp" && mv "$$f.tmp" "$$f"
+      fi
+      unset POSTGRES_PASSWORD
+      export POSTGRES_PASSWORD_FILE="$$f"
+      rm -f /tmp/password-applied
+      docker-entrypoint.sh postgres & pid=$$!
+      trap 'kill -INT "$$pid" 2>/dev/null' INT TERM
+      (
+        until pg_isready -q -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"; do sleep 1; done
+        if printf 'ALTER ROLE :"u" PASSWORD :'"'"'p'"'"';\n' \
+          | psql -q -v ON_ERROR_STOP=1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -v u="$$POSTGRES_USER" -v p="$$(cat "$$f")"; then
+          touch /tmp/password-applied
+        else
+          echo 'PostgreSQL : impossible de réappliquer le mot de passe partagé.' >&2
+        fi
+      ) &
+      wait "$$pid"; status=$$?
+      if kill -0 "$$pid" 2>/dev/null; then wait "$$pid"; status=$$?; fi
+      exit "$$status"
+  healthcheck:
+    # Prêt = serveur définitif en TCP (pas le serveur temporaire de l'initialisation) et mot de passe appliqué.
+    test: ["CMD-SHELL", "pg_isready -q -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\" && test -f /tmp/password-applied"]
+    interval: 5s
+    timeout: 5s
+    retries: 30
+    start_period: 60s
+
+x-icc: &icc
+  image: iemperor/imperium-clan-central:${ICC_VERSION:-latest}
+  restart: unless-stopped
+  environment:
+    DATABASE_HOST: icc-database
+    DATABASE_PASSWORD_FILE: /run/icc-db/password
+    DEFAULT_URI: ${ICC_URL:?ICC_URL à renseigner (adresse publique HTTPS de l'instance)}
+    TRUSTED_PROXIES: ${TRUSTED_PROXIES:-private_ranges}
+    # Le market voisin, par son adresse publique (même origine que ses liens de téléchargement).
+    ICC_MARKETPLACE_URL: ${MARKET_URL:?MARKET_URL à renseigner (adresse publique HTTPS du market)}
+    ICC_MARKETPLACE_TOKEN: ${ICC_MARKETPLACE_TOKEN:-}
+    ICC_PLUGIN_TRUSTED_KEYS: ${ICC_PLUGIN_TRUSTED_KEYS:-{}}
+    ICC_PLUGIN_TRUSTED_KEYS_FILE: /run/market-public/trusted-keys.json
+    ICC_SAFE_MODE: ${ICC_SAFE_MODE:-0}
+  volumes:
+    - icc_data:/data
+    - icc_db_secret:/run/icc-db:ro
+    - market_public:/run/market-public:ro
+  # Si le serveur ne peut pas se joindre lui-même par son adresse publique (« hairpin NAT ») : décommentez pour
+  # envoyer le nom du market directement au reverse proxy de cette machine.
+  # extra_hosts:
+  #   - "market.example.org:host-gateway"
+
+services:
+  icc:
+    <<: *icc
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${ICC_PORT:-8080}:80"
+    depends_on:
+      icc-database:
+        condition: service_healthy
+      market:
+        condition: service_healthy
+
+  # Installe, met à jour, active… les plugins ; s'arrête après chaque bascule du registre et redémarre aussitôt.
+  icc-worker:
+    <<: *icc
+    command: ["php", "bin/console", "messenger:consume", "plugins", "--time-limit=3600", "--memory-limit=256M"]
+    healthcheck:
+      disable: true
+    depends_on:
+      icc:
+        condition: service_healthy
+
+  # Tâches de fond des plugins (ex. téléchargements de médias).
+  icc-jobs:
+    <<: *icc
+    command: ["php", "bin/console", "messenger:consume", "plugin_jobs", "--time-limit=3600", "--memory-limit=256M"]
+    healthcheck:
+      disable: true
+    depends_on:
+      icc:
+        condition: service_healthy
+
+  icc-database:
+    <<: *postgres
+    environment:
+      POSTGRES_DB: icc
+      POSTGRES_USER: icc
+      POSTGRES_PASSWORD: ${ICC_POSTGRES_PASSWORD:-}
+    volumes:
+      - icc_db_data:/var/lib/postgresql/data
+      - icc_db_secret:/run/db-secret
+
+  market:
+    image: iemperor/imperium-clan-market:${MARKET_VERSION:-latest}
+    restart: unless-stopped
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${MARKET_PORT:-8040}:80"
+    environment:
+      DATABASE_HOST: market-database
+      DATABASE_PASSWORD_FILE: /run/market-db/password
+      DEFAULT_URI: ${MARKET_URL}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-private_ranges}
+      MARKET_PUBLIC_KEY_FILE: /srv/market-public/trusted-keys.json
+    volumes:
+      - market_data:/data
+      - market_db_secret:/run/market-db:ro
+      - market_public:/srv/market-public
+    depends_on:
+      market-database:
+        condition: service_healthy
+
+  market-database:
+    <<: *postgres
+    environment:
+      POSTGRES_DB: market
+      POSTGRES_USER: market
+      POSTGRES_PASSWORD: ${MARKET_POSTGRES_PASSWORD:-}
+    volumes:
+      - market_db_data:/var/lib/postgresql/data
+      - market_db_secret:/run/db-secret
+
+# À sauvegarder : *_data (applications : secrets générés, plugins, archives) et *_db_data (bases).
+volumes:
+  icc_data:
+  icc_db_data:
+  icc_db_secret:
+  market_data:
+  market_db_data:
+  market_db_secret:
+  market_public:

@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { map } from 'rxjs';
+import { map, of, switchMap } from 'rxjs';
 import { AuthService } from './auth.service';
 
 /**
@@ -14,5 +14,15 @@ export const authGuard: CanActivateFn = () => {
   if (auth.isAuthenticated()) {
     return true;
   }
-  return auth.refresh().pipe(map((user) => (user ? true : router.createUrlTree(['/login']))));
+  return auth.refresh().pipe(
+    switchMap((user) => (user ? of(true) : auth.setupPending().pipe(map((pending) => router.createUrlTree([pending ? '/setup' : '/login']))))),
+  );
+};
+
+/** /login ↔ /setup : tant qu'aucun compte n'existe, seul le formulaire d'installation a un sens (et inversement). */
+export const setupGuard = (expected: boolean): CanActivateFn => () => {
+  const router = inject(Router);
+  return inject(AuthService)
+    .setupPending()
+    .pipe(map((pending) => (pending === expected ? true : router.createUrlTree([pending ? '/setup' : '/login']))));
 };

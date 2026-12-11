@@ -470,6 +470,16 @@
     "Vous ne pouvez pas changer vos propres rôles ni désactiver votre compte.": "You cannot change your own roles or disable your account.",
     "Vous ne pouvez pas désactiver votre propre compte ni changer vos propres rôles.": "You cannot disable your own account or change your own roles.",
     "Vous ne pouvez pas supprimer votre propre compte.": "You cannot delete your own account.",
-    "Widgets du tableau de bord :": "Dashboard widgets:"
+    "Widgets du tableau de bord :": "Dashboard widgets:",
+    "Code d’installation": "Setup code",
+    "Code d’installation incorrect : relisez-le dans les journaux du conteneur.": "Incorrect setup code: check it again in the container logs.",
+    "Confirmation du mot de passe": "Confirm password",
+    "Créer l’administrateur": "Create the administrator",
+    "Créez le compte du premier administrateur. Le code d’installation est affiché dans les journaux du serveur (docker compose logs).": "Create the first administrator account. The setup code is shown in the server logs (docker compose logs).",
+    "Installation en cours : réessayez dans un instant.": "Setup in progress: try again in a moment.",
+    "Les mots de passe ne correspondent pas.": "Passwords do not match.",
+    "L’installation est déjà terminée : connectez-vous.": "Setup is already complete: please sign in.",
+    "Rôles absents : la préparation de la base n’est pas terminée.": "Roles are missing: database preparation has not finished.",
+    "Trop d’essais : réessayez dans quelques minutes.": "Too many attempts: try again in a few minutes."
   }
 }

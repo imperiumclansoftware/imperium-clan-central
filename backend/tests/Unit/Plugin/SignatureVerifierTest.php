@@ -59,6 +59,23 @@ final class SignatureVerifierTest extends TestCase
         new SignatureVerifier(['k' => base64_encode('trop court')]);
     }
 
+    public function testAlsoTrustsTheKeysOfTheNeighbouringMarketFile(): void
+    {
+        $pair = sodium_crypto_sign_keypair();
+        $file = tempnam(sys_get_temp_dir(), 'icc-keys');
+        file_put_contents($file, json_encode(['market-2' => base64_encode(sodium_crypto_sign_publickey($pair))]));
+        try {
+            $verifier = new SignatureVerifier([], $file);
+            $signature = base64_encode(sodium_crypto_sign_detached(SignatureVerifier::statement('imperium.hello', '1.0.0', $this->sha), sodium_crypto_sign_secretkey($pair)));
+            $verifier->verify('imperium.hello', '1.0.0', $this->sha, 'market-2', $signature);
+            $this->addToAssertionCount(1);
+            // Fichier absent (market pas encore démarré) : aucune clé, pas d'erreur.
+            new SignatureVerifier([], $file.'-absent');
+        } finally {
+            unlink($file);
+        }
+    }
+
     private function sign(string $id, string $version, string $sha): string
     {
         return base64_encode(sodium_crypto_sign_detached(SignatureVerifier::statement($id, $version, $sha), $this->secretKey));

@@ -38,6 +38,8 @@ security:
         - { path: ^/api/session$, roles: PUBLIC_ACCESS }
         - { path: ^/api/site$, roles: PUBLIC_ACCESS }
         - { path: ^/api/i18n$, roles: PUBLIC_ACCESS }
+        # Installation : refusée par FirstAdmin dès qu'un compte existe ; protégée par le code des journaux.
+        - { path: ^/api/setup$, roles: PUBLIC_ACCESS }
         # /api/admin : chaque contrôleur exige un droit nommé (#[IsGranted('core.…')], App\Security\PermissionVoter).
         - { path: ^/api, roles: IS_AUTHENTICATED_FULLY }
 

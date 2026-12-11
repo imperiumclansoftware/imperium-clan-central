@@ -12,7 +12,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  *
  * Le market signe la déclaration canonique ci-dessous, qui lie l'empreinte SHA-256 de l'archive
  * à l'identifiant et à la version : impossible de rejouer l'archive signée d'un autre plugin
- * ou d'une autre version. Seules les clés publiques de ICC_PLUGIN_TRUSTED_KEYS sont acceptées.
+ * ou d'une autre version. Seules les clés publiques de ICC_PLUGIN_TRUSTED_KEYS sont acceptées, complétées par
+ * celles du fichier ICC_PLUGIN_TRUSTED_KEYS_FILE (même format JSON) : en Docker, le market voisin y publie la sienne.
  */
 final readonly class SignatureVerifier
 {
@@ -21,10 +22,20 @@ final readonly class SignatureVerifier
     /** @var array<string, string> keyId → clé publique brute (32 octets) */
     private array $trustedKeys;
 
-    public function __construct(#[Autowire('%env(json:ICC_PLUGIN_TRUSTED_KEYS)%')] mixed $trustedKeys)
-    {
+    public function __construct(
+        #[Autowire('%env(json:ICC_PLUGIN_TRUSTED_KEYS)%')] mixed $trustedKeys,
+        #[Autowire('%env(default::ICC_PLUGIN_TRUSTED_KEYS_FILE)%')] ?string $trustedKeysFile = null,
+    ) {
+        $declared = \is_array($trustedKeys) ? $trustedKeys : [];
+        if (null !== $trustedKeysFile && '' !== $trustedKeysFile && is_file($trustedKeysFile)) {
+            $fromFile = json_decode((string) file_get_contents($trustedKeysFile), true);
+            if (!\is_array($fromFile)) {
+                throw new \InvalidArgumentException('ICC_PLUGIN_TRUSTED_KEYS_FILE : JSON invalide.');
+            }
+            $declared += $fromFile;
+        }
         $keys = [];
-        foreach (\is_array($trustedKeys) ? $trustedKeys : [] as $keyId => $publicKey) {
+        foreach ($declared as $keyId => $publicKey) {
             $raw = \is_string($publicKey) ? base64_decode($publicKey, true) : false;
             if (!\is_string($keyId) || 1 !== preg_match('/^[A-Za-z0-9._-]{1,64}$/', $keyId)
                 || false === $raw || \SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES !== \strlen($raw)) {

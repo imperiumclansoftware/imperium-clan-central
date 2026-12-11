@@ -1,11 +1,12 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './core/auth.guard';
+import { authGuard, setupGuard } from './core/auth.guard';
 import { adminAreaGuard, permissionGuard } from './core/permission.guard';
 import { DOCS_PERMISSION, PERMISSIONS } from './core/permissions';
 
 /** Routes du cœur. Les routes des plugins (/p/{id}) sont ajoutées par PluginService après connexion. */
 export const baseRoutes: Routes = [
-  { path: 'login', title: 'Connexion', loadComponent: () => import('./features/login/login').then((m) => m.Login) },
+  { path: 'setup', title: 'Installation', canActivate: [setupGuard(true)], loadComponent: () => import('./features/setup/setup').then((m) => m.Setup) },
+  { path: 'login', title: 'Connexion', canActivate: [setupGuard(false)], loadComponent: () => import('./features/login/login').then((m) => m.Login) },
   { path: '', pathMatch: 'full', title: 'Accueil', canActivate: [authGuard], loadComponent: () => import('./features/home/home').then((m) => m.Home) },
   { path: 'account', title: 'Mon compte', canActivate: [authGuard], loadComponent: () => import('./features/account/account').then((m) => m.Account) },
   {

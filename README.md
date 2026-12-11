@@ -75,19 +75,26 @@ Pour installer le plugin d'exemple, suivez [développer un plugin](docs/plugins/
 
 Une image FrankenPHP (`iemperor/imperium-clan-central`) sert l'interface et l'API ; la même image fait tourner
 les workers. Les plugins s'installent depuis un market (image `iemperor/imperium-clan-market`, dépôt séparé, livré
-avec Journaux et Traduction) : `ICC_MARKETPLACE_URL` = son adresse, `ICC_PLUGIN_TRUSTED_KEYS` = la sortie de
-`php bin/console market:public-key` sur le market.
+avec Journaux et Traduction).
+
+**Instance + market sur le même serveur** (recommandé) : [`deploy/`](deploy/README.md) — `compose.yaml`, `.env.example`
+(deux adresses publiques, aucun secret) et la configuration du reverse proxy. **Instance seule** :
 
 ```bash
-cp docker/.env.example docker/.env          # puis remplissez-le
+cp docker/.env.example docker/.env          # adresse publique, market et sa clé publique
 docker compose -f docker/compose.yaml --env-file docker/.env up -d    # --build pour construire l'image localement
-docker compose -f docker/compose.yaml exec app cat /data/premier-administrateur.txt   # premier administrateur
+docker compose -f docker/compose.yaml logs app | grep INSTALLATION   # code d'installation
 ```
 
-Premier lancement : `APP_SECRET` et `ICC_DATA_KEY` sont générés dans `/data/.env.prod.local` (lu par Symfony via le lien
-`/app/.env.prod.local`, workers et `docker exec` compris ; une variable d'environnement non vide reste prioritaire), puis
-`app:admin:bootstrap` crée l'administrateur `ICC_ADMIN_EMAIL` si aucun compte n'existe, avec un mot de passe aléatoire
-écrit dans `/data/premier-administrateur.txt` (mode 600, jamais journalisé). Présentation Docker Hub : `DOCKERHUB.md`.
+Premier lancement, sans aucun secret à fournir :
+
+- le conteneur PostgreSQL génère son mot de passe dans un volume partagé (lu en lecture seule par l'application, qui
+  en déduit `DATABASE_URL` et `LOCK_DSN`) et le réapplique au compte à chaque démarrage ;
+- `APP_SECRET` et `ICC_DATA_KEY` sont générés dans `/data/.env.prod.local` (lu par Symfony via le lien
+  `/app/.env.prod.local`, workers et `docker exec` compris ; une variable d'environnement non vide reste prioritaire) ;
+- tant qu'aucun compte n'existe, `app:setup:code` affiche un code d'installation dans les journaux ; l'interface
+  (`/setup`) le demande pour créer le premier administrateur (`/api/setup`, public, limité à 10 essais / 15 min par IP,
+  fermé dès le premier compte). Présentation Docker Hub : `DOCKERHUB.md`.
 
 Le volume `/data` (plugins installés et caches compilés) est partagé par `app` et `worker`.
 `ICC_SAFE_MODE=1` démarre sans plugin en cas de problème.

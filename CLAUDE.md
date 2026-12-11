@@ -4,7 +4,7 @@ Symfony 8.1 (PHP 8.4) + Angular 22 extensible par plugins installés depuis un m
 Avant toute modification, appliquer la skill `symfony-angular-security` (règles DOIT / DEVRAIT).
 
 - Backend : `backend/` — vérifs : `composer audit`, `vendor/bin/phpstan analyse`, `vendor/bin/php-cs-fixer fix --dry-run`, `php bin/phpunit`
-- Frontend : `frontend/` (projets `frontend` = hôte, `icc-sdk` = SDK partagé, `plugin-hello`, `plugin-logs`, `plugin-i18n`, `plugin-tmdb`, `plugin-celebrities`, `plugin-downloader` = remotes) — vérifs : `npx ng lint`, `npx ng test --watch=false`, `npx ng build frontend`
+- Frontend : `frontend/` (projets `frontend` = hôte, `icc-sdk` = SDK partagé, `plugin-hello`, `plugin-logs`, `plugin-i18n`, `plugin-tmdb`, `plugin-celebrities`, `plugin-downloader`, `plugin-ninjas` = remotes) — vérifs : `npx ng lint`, `npx ng test --watch=false`, `npx ng build frontend`
 - Plugins officiels : `plugins/` (backend + plugin.json), exemple : `examples/plugins/`. Types feature / service / admin : ADR 0005.
   Publication : `php ../imperium-clan-market/tools/pack-plugin.php <plugin> frontend/dist/<remote>/browser` puis `market:publish`.
 - Système de plugins : `backend/src/Plugin/` (manifeste, registre, paquet, market, cycle de vie), `backend/src/Kernel.php`,
@@ -17,7 +17,9 @@ Avant toute modification, appliquer la skill `symfony-angular-security` (règles
   `tools/i18n/extract-all.sh` puis compléter les `i18n/en.json` (CI : `--check`). Plugin `plugins/imperium-i18n`.
 - Réglages des plugins (ADR 0008) : `settings` dans plugin.json, `backend/src/Plugin/Settings/` (PluginSettingsReader,
   secrets chiffrés), dialogue `features/admin/plugin-settings-dialog.ts`. Plugin de service TMDB : `plugins/imperium-tmdb`
-  (+ `TmdbClient` dans icc-sdk ; tests `backend/tests/Unit/Plugins`).
+  (+ `TmdbClient` dans icc-sdk ; tests `backend/tests/Unit/Plugins`). Service API Ninjas : `plugins/imperium-ninjas`
+  (+ widgets `frontend/projects/plugin-ninjas`), offre gratuite : aucune réponse en cache, attribution, quotas réglables.
+  PHPStan du cœur ne fait que scanner `../plugins` : analyser un plugin avec une config dont `paths` vise son `backend/src`.
 - Accueil = tableau de bord (ADR 0009) : `features/home` (widgets du cœur), `core/dashboard.service.ts`,
   `backend/src/Controller/DashboardController.php` + `Dashboard/LayoutValidator`. Widgets de plugins : `frontend.widgets`
   du manifeste ; exemple `frontend/projects/plugin-tmdb`. Constantes de droits : `core/permissions.ts` (sans import).
@@ -28,6 +30,9 @@ Avant toute modification, appliquer la skill `symfony-angular-security` (règles
   Docker `jobs`), `App\Plugin\Storage\PluginStorage` (ICC_PLUGIN_DATA_DIR). Exemple : `plugins/imperium-downloader`
   (+ `frontend/projects/plugin-downloader`), yt-dlp/gallery-dl/ffmpeg (image : `--build-arg ICC_MEDIA_TOOLS=1`).
 - Worker de dev : `tools/dev-worker.sh` (remet en file les messages orphelins) ; ne pas vider le cache sans le relancer.
+- Livraison Docker : `Dockerfile`, `docker/` (instance seule), `deploy/` (compose complet instance + market, guide du
+  reverse proxy). Aucun secret : mot de passe PostgreSQL généré par le conteneur de la base (volume partagé, réappliqué
+  à chaque démarrage), premier administrateur via `/setup` + code `app:setup:code` des journaux (`App\Setup`).
 - Décisions d'architecture : `docs/adr/`
 
 ## graphify

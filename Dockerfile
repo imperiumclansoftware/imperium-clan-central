@@ -27,6 +27,8 @@ ENV APP_VERSION=${APP_VERSION} \
     ICC_PLUGINS_DIR=/data/plugins \
     ICC_PLUGIN_DATA_DIR=/data/plugin-data \
     APP_CACHE_DIR=/data/cache \
+    # Code d'installation (empreinte) tant que le premier administrateur n'est pas créé.
+    ICC_SETUP_CODE_FILE=/data/setup-code \
     XDG_DATA_HOME=/data/caddy \
     XDG_CONFIG_HOME=/data/caddy-config
 

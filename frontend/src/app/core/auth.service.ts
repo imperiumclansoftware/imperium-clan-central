@@ -47,6 +47,19 @@ export class AuthService {
     );
   }
 
+  /** Installation : vrai tant qu'aucun compte n'existe (formulaire du premier administrateur). */
+  setupPending(): Observable<boolean> {
+    return this.http.get<{ pending: boolean }>('/api/setup').pipe(
+      map((state) => state.pending),
+      catchError(() => of(false)),
+    );
+  }
+
+  /** Crée le premier administrateur ; la session est ouverte par le serveur, recharger ensuite avec refresh(). */
+  setup(input: { code: string; email: string; displayName: string; password: string }): Observable<void> {
+    return this.http.post<unknown>('/api/setup', input).pipe(map(() => undefined));
+  }
+
   login(email: string, password: string): Observable<CurrentUser> {
     return this.http.post<CurrentUser>('/api/login', { email, password }).pipe(tap((user) => this.user.set(user)));
   }
