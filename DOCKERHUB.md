@@ -47,26 +47,26 @@ ensuite chaque adresse : le formulaire d'installation demande le code, l'adresse
 ## Instance seule
 
 Avec un market hébergé ailleurs : [`docker/compose.yaml`](https://github.com/imperiumclansoftware/imperium-clan-central/blob/main/docker/compose.yaml).
-
-```dotenv
-# .env
-ICC_URL=https://clan.exemple.fr
-ICC_MARKETPLACE_URL=https://market.exemple.fr
-ICC_PLUGIN_TRUSTED_KEYS={"market":"<clé publique : journaux du market>"}
-```
+Seule l'adresse publique de l'instance est à renseigner :
 
 ```bash
+echo 'ICC_URL=https://clan.exemple.fr' > .env
 docker compose up -d
 docker compose logs app | grep INSTALLATION
 ```
+
+Le formulaire d'installation demande ensuite l'**adresse du market**, la **teste** depuis le serveur et affiche sa
+clé de signature : comparez-la à celle des journaux du market, approuvez-la, et les plugins s'installent. Vous pouvez
+aussi reporter ce choix (**Administration → Plugins → Configurer le market**). Pour imposer le market par la
+configuration : `ICC_MARKETPLACE_URL` et `ICC_PLUGIN_TRUSTED_KEYS`.
 
 ## Variables d'environnement
 
 | Variable | Obligatoire | Rôle |
 |---|---|---|
-| `ICC_MARKETPLACE_URL` | oui | Adresse publique du market |
+| `ICC_MARKETPLACE_URL` | non | Adresse publique du market, imposée (sinon choisie et testée dans l'interface) |
 | `DEFAULT_URI` | conseillé | Adresse publique de l'instance |
-| `ICC_PLUGIN_TRUSTED_KEYS` | conseillé | Clés publiques approuvées : `{"keyId":"base64"}` |
+| `ICC_PLUGIN_TRUSTED_KEYS` | non | Clés publiques approuvées en plus de celles approuvées dans l'interface : `{"keyId":"base64"}` |
 | `ICC_PLUGIN_TRUSTED_KEYS_FILE` | non | Fichier JSON de clés en plus (compose complet : publié par le market voisin) |
 | `DATABASE_PASSWORD_FILE` | non | Mot de passe généré par le conteneur PostgreSQL (`/run/icc-db/password`) |
 | `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_NAME`, `DATABASE_USER` | non | Défauts `database`, `5432`, `icc`, `icc` |
@@ -95,6 +95,7 @@ les secrets déjà stockés en base (mot de passe SMTP, réglages secrets des pl
 
 | Tag | Contenu |
 |---|---|
-| `0.1.6`, `latest` | Installation sans secret : mot de passe PostgreSQL généré, premier administrateur créé depuis l'interface, compose complet instance + market |
+| `0.1.7`, `latest` | Market demandé et testé au premier lancement (plus de `ICC_MARKETPLACE_URL` obligatoire), clé approuvée dans l'interface |
+| `0.1.6` | Installation sans secret : mot de passe PostgreSQL généré, premier administrateur créé depuis l'interface, compose complet instance + market |
 | `0.1.5` | Secrets et premier administrateur créés au premier lancement |
 | `0.1.4` | Première version publiée |

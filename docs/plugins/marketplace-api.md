@@ -4,7 +4,7 @@ Ce document est le contrat entre Imperium Clan Central (client) et le market (ap
 Implémentation de référence : le dépôt `imperium-clan-market` (`/home/coder/projects/imperium-clan-market`).
 Le market de développement `tools/dev-market/` en est une implémentation minimale, sans base de données.
 
-- Base : `ICC_MARKETPLACE_URL` (ex. `https://market.example.org`), en HTTPS en production.
+- Base : adresse du market (ex. `https://market.example.org`), choisie et testée dans l’interface de l’instance (`GET /api/v1/keys` + `GET /api/v1/plugins`) ou imposée par `ICC_MARKETPLACE_URL` ; en HTTPS en production.
 - Authentification : facultative. Si `ICC_MARKETPLACE_TOKEN` est renseigné, chaque requête porte
   `Authorization: Bearer <jeton>`.
 - Réponses JSON en `application/json`, UTF-8, ≤ 1 Mo. Pas de redirection (le client ne les suit pas).

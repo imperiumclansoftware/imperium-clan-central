@@ -26,11 +26,54 @@ final readonly class MarketplaceClient
     public const int MAX_TRANSLATIONS = 5000;
     public const string LOCALE_PATTERN = '/^[a-z]{2,3}(-[A-Z]{2})?$/';
 
+    private HttpClientInterface $client;
+
     public function __construct(
-        #[Autowire(service: 'marketplace.client')] private HttpClientInterface $client,
-        #[Autowire('%env(ICC_MARKETPLACE_URL)%')] private string $baseUrl,
+        HttpClientInterface $client,
+        private MarketplaceConfig $config,
         #[Autowire('%env(default::ICC_MARKETPLACE_TOKEN)%')] private ?string $token = null,
     ) {
+        // Pas de redirection : downloadUrl doit rester sur l'origine du market.
+        $this->client = $client->withOptions([
+            'headers' => ['Accept' => 'application/json', 'User-Agent' => 'ImperiumClanCentral'],
+            'timeout' => 10,
+            'max_redirects' => 0,
+        ]);
+    }
+
+    /**
+     * Test de connexion à un market (installation, Administration → Plugins) : clés de signature publiées et nombre
+     * de plugins. Rien n'est enregistré ; l'adresse est d'abord normalisée (MarketplaceConfig::normalize()).
+     *
+     * @return array{url: string, keys: array<string, string>, plugins: int}
+     */
+    public function probe(string $url): array
+    {
+        $url = MarketplaceConfig::normalize($url);
+        try {
+            $keys = $this->decode($this->client->request('GET', '/api/v1/keys', ['base_uri' => $url, 'timeout' => 8, 'max_duration' => 15]));
+            $catalog = $this->decode($this->client->request('GET', '/api/v1/plugins', ['base_uri' => $url, 'query' => ['limit' => 1], 'timeout' => 8, 'max_duration' => 15]));
+        } catch (HttpException $e) {
+            throw new MarketplaceException('Market injoignable : vérifiez l’adresse et que ce serveur peut la joindre.', [], $e);
+        }
+        $valid = [];
+        foreach (\array_slice($keys, 0, 10, true) as $keyId => $publicKey) {
+            $raw = \is_string($publicKey) ? base64_decode($publicKey, true) : false;
+            if (\is_string($keyId) && 1 === preg_match('/^[A-Za-z0-9._-]{1,64}$/', $keyId) && false !== $raw && \SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES === \strlen($raw)) {
+                $valid[$keyId] = $publicKey;
+            }
+        }
+        if ([] === $valid) {
+            throw new MarketplaceException('Ce serveur ne publie aucune clé de signature : est-ce bien un market Imperium Clan ?');
+        }
+
+        return ['url' => $url, 'keys' => $valid, 'plugins' => self::int($catalog, 'total')];
+    }
+
+    /** @throws MarketplaceException aucun market configuré */
+    private function baseUrl(): string
+    {
+        return $this->config->url() ?? throw new MarketplaceException('Aucun market configuré : renseignez son adresse dans Administration → Plugins.');
     }
 
     /** @return array{items: list<CatalogItem>, page: int, total: int} */
@@ -239,6 +282,7 @@ final readonly class MarketplaceClient
         }
         try {
             $response = $this->client->request('POST', '/api/v1/translations/contributions', [
+                'base_uri' => $this->baseUrl(),
                 'headers' => $this->authHeaders(),
                 'json' => ['domain' => self::domain($domain), 'locale' => self::assertLocale($locale), 'entries' => self::entries($entries)],
             ]);
@@ -273,7 +317,7 @@ final readonly class MarketplaceClient
     private function getJson(string $path, array $query = []): array
     {
         try {
-            $response = $this->client->request('GET', $path, ['query' => $query, 'headers' => $this->authHeaders()]);
+            $response = $this->client->request('GET', $path, ['base_uri' => $this->baseUrl(), 'query' => $query, 'headers' => $this->authHeaders()]);
 
             return $this->decode($response);
         } catch (HttpException $e) {
@@ -314,7 +358,7 @@ final readonly class MarketplaceClient
     private function sameOriginUrl(string $url): string
     {
         if (str_starts_with($url, '/') && !str_starts_with($url, '//')) {
-            return rtrim($this->baseUrl, '/').$url;
+            return $this->baseUrl().$url;
         }
 
         $origin = static fn (string $u): array => [
@@ -322,7 +366,7 @@ final readonly class MarketplaceClient
             strtolower((string) parse_url($u, \PHP_URL_HOST)),
             parse_url($u, \PHP_URL_PORT),
         ];
-        if (null !== parse_url($url, \PHP_URL_USER) || $origin($url) !== $origin($this->baseUrl)) {
+        if (null !== parse_url($url, \PHP_URL_USER) || $origin($url) !== $origin($this->baseUrl())) {
             throw new MarketplaceException('URL de téléchargement hors du market refusée.');
         }
 

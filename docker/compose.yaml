@@ -1,5 +1,5 @@
 # Imperium Clan Central seul, avec sa base et ses workers. Aucun secret à fournir :
-#   cp docker/.env.example docker/.env   (adresse publique et market)
+#   cp docker/.env.example docker/.env   (adresse publique)
 #   docker compose -f docker/compose.yaml --env-file docker/.env up -d
 #   docker compose -f docker/compose.yaml logs app   → code d'installation du premier administrateur
 # Avec le market sur le même serveur : utilisez plutôt deploy/compose.yaml (les deux applications ensemble).
@@ -58,9 +58,10 @@ x-icc-environment: &icc-environment
   DEFAULT_URI: ${ICC_URL:-http://localhost:8080}
   # Reverse proxy devant l'application (en-têtes X-Forwarded-*) : adresses de confiance.
   TRUSTED_PROXIES: ${TRUSTED_PROXIES:-private_ranges}
-  ICC_MARKETPLACE_URL: ${ICC_MARKETPLACE_URL:?ICC_MARKETPLACE_URL à renseigner (adresse publique du market)}
+  # Market : choisi et testé dans le formulaire d'installation (ou Administration → Plugins), clé approuvée depuis
+  # l'interface. Pour l'imposer : ICC_MARKETPLACE_URL (adresse publique) et ICC_PLUGIN_TRUSTED_KEYS ({"keyId":"base64"}).
+  ICC_MARKETPLACE_URL: ${ICC_MARKETPLACE_URL:-}
   ICC_MARKETPLACE_TOKEN: ${ICC_MARKETPLACE_TOKEN:-}
-  # Clés publiques approuvées du market (php bin/console market:public-key sur le market)
   ICC_PLUGIN_TRUSTED_KEYS: ${ICC_PLUGIN_TRUSTED_KEYS:-{}}
   ICC_SAFE_MODE: ${ICC_SAFE_MODE:-0}
 

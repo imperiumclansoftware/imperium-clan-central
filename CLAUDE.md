@@ -32,7 +32,9 @@ Avant toute modification, appliquer la skill `symfony-angular-security` (règles
 - Worker de dev : `tools/dev-worker.sh` (remet en file les messages orphelins) ; ne pas vider le cache sans le relancer.
 - Livraison Docker : `Dockerfile`, `docker/` (instance seule), `deploy/` (compose complet instance + market, guide du
   reverse proxy). Aucun secret : mot de passe PostgreSQL généré par le conteneur de la base (volume partagé, réappliqué
-  à chaque démarrage), premier administrateur via `/setup` + code `app:setup:code` des journaux (`App\Setup`).
+  à chaque démarrage), premier administrateur via `/setup` + code `app:setup:code` des journaux (`App\Setup`) ; market choisi/testé à
+  l'installation ou dans Administration → Plugins (`Plugin/Marketplace/MarketplaceConfig|Registration`, entité
+  `MarketplaceSettings`), `ICC_MARKETPLACE_URL` facultative (l'impose).
 - Décisions d'architecture : `docs/adr/`
 
 ## graphify

@@ -83,6 +83,11 @@ final class MarketplaceTranslationsTest extends TestCase
     /** @param list<MockResponse|callable> $responses */
     private function client(array $responses, ?string $token = 'instance-token'): MarketplaceClient
     {
-        return new MarketplaceClient(new MockHttpClient($responses, 'http://market.test'), 'http://market.test', $token);
+        return new MarketplaceClient(new MockHttpClient($responses, 'http://market.test'), $this->marketConfig(), $token);
+    }
+
+    private function marketConfig(): \App\Plugin\Marketplace\MarketplaceConfig
+    {
+        return new \App\Plugin\Marketplace\MarketplaceConfig(new \App\Settings\SettingsStore($this->createStub(\Doctrine\ORM\EntityManagerInterface::class)), 'http://market.test');
     }
 }

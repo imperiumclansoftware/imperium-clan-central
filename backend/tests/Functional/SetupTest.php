@@ -8,6 +8,7 @@ use App\Access\Setup;
 use App\Entity\Role;
 use App\Entity\User;
 use App\EventSubscriber\CsrfDoubleSubmitSubscriber;
+use App\Settings\SettingsStore;
 use App\Setup\SetupCode;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
@@ -16,6 +17,8 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class SetupTest extends WebTestCase
 {
@@ -48,7 +51,7 @@ final class SetupTest extends WebTestCase
     public function testTheFirstAdministratorIsCreatedOnceWithTheCodeFromTheLogs(): void
     {
         $this->client->request('GET', '/api/setup');
-        self::assertSame('{"pending":true}', $this->client->getResponse()->getContent());
+        self::assertSame(['pending' => true, 'marketplace' => ['url' => 'http://marketplace.test', 'locked' => true]], json_decode((string) $this->client->getResponse()->getContent(), true));
 
         $code = $this->printedCode();
         $this->post(['code' => 'AAAA-AAAA-AAAA-AAAA', 'email' => 'chef@example.com', 'password' => self::PASSWORD]);
@@ -90,7 +93,43 @@ final class SetupTest extends WebTestCase
         self::assertStringNotContainsString('INSTALLATION', $tester->getDisplay());
     }
 
-    /** @param array<string, string> $body */
+    public function testTheMarketplaceIsTestedWithTheSetupCodeThenItsKeyApproved(): void
+    {
+        $key = base64_encode(sodium_crypto_sign_publickey(sodium_crypto_sign_keypair()));
+        $this->client->disableReboot();
+        $this->mockMarket($key);
+
+        // Sans le code, le serveur n'appelle aucune adresse.
+        $this->client->jsonRequest('POST', '/api/setup/marketplace-test', ['url' => 'https://ailleurs.test'], ['HTTP_X_XSRF_TOKEN' => 'tok']);
+        self::assertResponseStatusCodeSame(409);
+
+        $code = $this->printedCode();
+        $this->client->jsonRequest('POST', '/api/setup/marketplace-test', ['code' => $code, 'url' => 'https://ignoree.test'], ['HTTP_X_XSRF_TOKEN' => 'tok']);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['keys' => ['market' => $key], 'url' => 'http://marketplace.test', 'plugins' => 2], json_decode((string) $this->client->getResponse()->getContent(), true));
+
+        // Clé différente de celle que publie le market : refus, aucun compte créé.
+        $this->post(['code' => $code, 'email' => 'chef@example.com', 'password' => self::PASSWORD, 'marketplaceKeys' => ['market' => base64_encode(random_bytes(32))]]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(0, $this->em->getRepository(User::class)->count([]));
+
+        $this->post(['code' => $code, 'email' => 'chef@example.com', 'password' => self::PASSWORD, 'marketplaceKeys' => ['market' => $key]]);
+        self::assertResponseStatusCodeSame(201);
+        $settings = self::getContainer()->get(SettingsStore::class);
+        \assert($settings instanceof SettingsStore);
+        self::assertSame(['market' => $key], $settings->marketplace()->getTrustedKeys());
+    }
+
+    private function mockMarket(string $key): void
+    {
+        self::getContainer()->set('http_client', new MockHttpClient(static function (string $method, string $url) use ($key): MockResponse {
+            self::assertStringStartsWith('http://marketplace.test/', $url);
+
+            return new MockResponse(str_contains($url, '/api/v1/keys') ? json_encode(['market' => $key], \JSON_THROW_ON_ERROR) : '{"items":[],"page":1,"total":2}', ['response_headers' => ['content-type' => 'application/json']]);
+        }));
+    }
+
+    /** @param array<string, mixed> $body */
     private function post(array $body): void
     {
         $this->client->jsonRequest('POST', '/api/setup', $body, ['HTTP_X_XSRF_TOKEN' => 'tok']);

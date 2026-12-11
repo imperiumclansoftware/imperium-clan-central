@@ -9,10 +9,12 @@ import {
 } from 'ic-angular-uikit';
 import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
 import {
-  CatalogItem, InstalledPlugin, PLUGIN_KIND_LABELS, PluginAdminService, PluginDependency, PluginKind, PluginOperation, PluginOperationType,
+  CatalogItem, InstalledPlugin, MarketplaceSettings, PLUGIN_KIND_LABELS, PluginAdminService, PluginDependency, PluginKind, PluginOperation, PluginOperationType,
 } from '../../core/plugin-admin.service';
+import { apiError } from '../../core/admin-api.service';
 import { sessionLoader } from '../../core/session';
 import { PluginSettingsDialog } from './plugin-settings-dialog';
+import { MarketChoice, MarketplacePicker } from '../marketplace/marketplace-picker';
 
 interface Notice {
   readonly tone: 'success' | 'danger' | 'info' | 'warning';
@@ -45,7 +47,7 @@ const STATUS_LABELS: Record<PluginOperation['status'], string> = {
 
 @Component({
   selector: 'app-plugins-admin',
-  imports: [TranslatePipe, PluginSettingsDialog, 
+  imports: [TranslatePipe, PluginSettingsDialog, MarketplacePicker,
     FormsModule, UiTabs, UiTab, UiTable, UiCell, UiTableEmpty, UiButton, UiBadge, UiAlert, UiTextField, UiDialog,
     UiDialogFooter,
   ],
@@ -65,6 +67,21 @@ const STATUS_LABELS: Record<PluginOperation['status'], string> = {
 
     <ui-tabs [ariaLabel]="'Gestion des plugins' | t" [(selectedIndex)]="tab">
       <ui-tab [label]="'Market' | t" icon="lucide:store">
+        <div class="market-bar">
+          @if (market(); as m) {
+            <span>
+              @if (m.url) {
+                {{ 'Market : {url}' | t: { url: m.url } }}
+              } @else {
+                <strong>{{ 'Aucun market configuré.' | t }}</strong>
+              }
+              @if (m.locked) {
+                <small class="muted">{{ '(imposé par la configuration du serveur)' | t }}</small>
+              }
+            </span>
+          }
+          <button uiButton variant="outline" size="sm" icon="lucide:settings" (click)="editMarket.set(true)">{{ 'Configurer le market' | t }}</button>
+        </div>
         <div class="toolbar">
           <ui-text-field [label]="'Rechercher' | t" type="search" prefixIcon="lucide:search" [ngModel]="query()"
                          (ngModelChange)="search($event)" clearable />
@@ -171,6 +188,17 @@ const STATUS_LABELS: Record<PluginOperation['status'], string> = {
 
     <app-plugin-settings-dialog [plugin]="settingsOf()" (closed)="settingsOf.set(null)" (saved)="settingsSaved($event)" />
 
+    <ui-dialog [title]="'Market' | t" [open]="editMarket()" (closed)="closeMarket()">
+      @if (editMarket()) {
+        <app-marketplace-picker [locked]="market()?.locked ?? false" [url]="market()?.url ?? ''" [tester]="marketTester"
+                                (choice)="marketChoice.set($event)" />
+      }
+      <footer uiDialogFooter>
+        <button uiButton variant="ghost" (click)="closeMarket()">{{ 'Annuler' | t }}</button>
+        <button uiButton [disabled]="marketChoice() === null || savingMarket()" [loading]="savingMarket()" (click)="saveMarket()">{{ 'Enregistrer' | t }}</button>
+      </footer>
+    </ui-dialog>
+
     <ui-dialog [title]="'Désinstaller le plugin ?' | t" size="sm" [open]="toUninstall() !== null" (closed)="toUninstall.set(null)">
       <p>{{ 'Le code et les réglages de « {name} » seront supprimés de l’instance. Ses données en base sont conservées et retrouvées en cas de réinstallation.' | t: { name: toUninstall()?.name ?? '' } }}</p>
       @if (toUninstall()?.dependents?.length) {
@@ -183,6 +211,7 @@ const STATUS_LABELS: Record<PluginOperation['status'], string> = {
     </ui-dialog>
   `,
   styles: `
+    .market-bar { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; margin-block-start: 1rem; }
     .toolbar { display: flex; gap: 1rem; align-items: end; margin-block: 1rem; max-width: 28rem; }
     .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
     .muted { color: var(--ui-color-text-muted); }
@@ -217,6 +246,36 @@ export class PluginsAdmin {
   protected readonly notice = signal<Notice | null>(null);
   protected readonly toUninstall = signal<InstalledPlugin | null>(null);
   protected readonly settingsOf = signal<InstalledPlugin | null>(null);
+  protected readonly market = signal<MarketplaceSettings | null>(null);
+  protected readonly editMarket = signal(false);
+  protected readonly marketChoice = signal<MarketChoice | null>(null);
+  protected readonly savingMarket = signal(false);
+  protected readonly marketTester = (url: string) => this.api.testMarketplace(url);
+
+  protected closeMarket(): void {
+    this.editMarket.set(false);
+    this.marketChoice.set(null);
+  }
+
+  protected saveMarket(): void {
+    const choice = this.marketChoice();
+    if (choice === null) return;
+    this.savingMarket.set(true);
+    this.api.saveMarketplace(choice).subscribe({
+      next: (settings) => {
+        this.market.set(settings);
+        this.savingMarket.set(false);
+        this.closeMarket();
+        this.notice.set({ tone: 'success', text: this.i18n.t('Market enregistré.') });
+        this.loadCatalog(this.query());
+      },
+      error: (e: unknown) => {
+        this.savingMarket.set(false);
+        this.closeMarket();
+        this.notice.set({ tone: 'danger', text: apiError(e, this.i18n) });
+      },
+    });
+  }
 
   protected readonly catalogColumns: UiTableColumn<CatalogItem>[] = [
     { key: 'name', header: this.i18n.t('Plugin'), sortable: true },
@@ -247,6 +306,7 @@ export class PluginsAdmin {
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
       .subscribe((q) => this.loadCatalog(q));
     this.refresh();
+    this.api.marketplaceSettings().subscribe({ next: (settings) => this.market.set(settings), error: () => this.market.set(null) });
   }
 
   protected search(query: string): void {

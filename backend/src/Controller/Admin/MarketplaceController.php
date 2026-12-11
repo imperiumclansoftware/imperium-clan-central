@@ -6,15 +6,23 @@ namespace App\Controller\Admin;
 
 use App\Access\CorePermissions;
 use App\Controller\ApiErrors;
+use App\Dto\Admin\MarketplaceSettingsInput;
+use App\Dto\Admin\MarketplaceTestInput;
+use App\Entity\User;
 use App\Plugin\Manifest\PluginManifest;
 use App\Plugin\Marketplace\MarketplaceClient;
 use App\Plugin\Marketplace\MarketplaceException;
+use App\Plugin\Marketplace\MarketplaceRegistration;
 use App\Repository\InstalledPluginRepository;
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Serializer\Normalizer\AbstractObjectNormalizer;
 
@@ -28,7 +36,41 @@ final class MarketplaceController extends AbstractController
     public function __construct(
         private readonly MarketplaceClient $marketplace,
         private readonly InstalledPluginRepository $installed,
+        private readonly MarketplaceRegistration $registration,
+        #[Autowire(service: 'monolog.logger.security')] private readonly LoggerInterface $audit,
     ) {
+    }
+
+    /** Market utilisé : adresse (imposée ou non par ICC_MARKETPLACE_URL) et clés approuvées depuis l'interface. */
+    #[Route('/settings', name: 'admin_marketplace_settings', methods: ['GET'])]
+    public function settings(): JsonResponse
+    {
+        return $this->json(self::withKeysObject($this->registration->describe()));
+    }
+
+    /** Test de connexion : rien n'est enregistré, les clés publiées sont affichées pour être vérifiées. */
+    #[Route('/test', name: 'admin_marketplace_test', methods: ['POST'])]
+    public function test(#[MapRequestPayload] MarketplaceTestInput $input): JsonResponse
+    {
+        try {
+            return $this->json(self::withKeysObject($this->marketplace->probe($input->url)));
+        } catch (MarketplaceException $e) {
+            return $this->error($e, Response::HTTP_BAD_GATEWAY);
+        }
+    }
+
+    #[Route('/settings', name: 'admin_marketplace_settings_save', methods: ['PUT'])]
+    public function save(#[CurrentUser] User $actor, #[MapRequestPayload] MarketplaceSettingsInput $input): JsonResponse
+    {
+        try {
+            $this->registration->register($input->url, $input->keys);
+        } catch (MarketplaceException $e) {
+            return $this->error($e, Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+        $described = $this->registration->describe();
+        $this->audit->info('Market configuré.', ['by' => (string) $actor->getId(), 'url' => $described['url'], 'keys' => array_keys($described['keys'])]);
+
+        return $this->json(self::withKeysObject($described));
     }
 
     /** Dépendances : objet JSON, y compris vide (`{}`, pas `[]`). */
@@ -91,5 +133,17 @@ final class MarketplaceController extends AbstractController
                 'dependencies' => (object) $r->dependencies,
             ], $details['releases']),
         ], context: self::JSON_CONTEXT);
+    }
+
+    /**
+     * Clés en objet JSON, même vide (`{}`).
+     *
+     * @param array{keys: array<string, string>} $data
+     *
+     * @return array<string, mixed>
+     */
+    private static function withKeysObject(array $data): array
+    {
+        return ['keys' => (object) $data['keys']] + $data;
     }
 }

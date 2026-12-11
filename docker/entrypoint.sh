@@ -2,6 +2,7 @@
 # Démarre Imperium Clan Central : complète la configuration (secrets générés au premier lancement, connexion à la
 # base déduite du mot de passe que le conteneur PostgreSQL a généré), prépare la base et le cache, affiche le code
 # d'installation tant qu'aucun compte n'existe, puis lance le serveur web (par défaut) ou la commande donnée (workers).
+# Le market (adresse, clé de signature) se choisit dans l'interface, sauf s'il est imposé par ICC_MARKETPLACE_URL.
 set -e
 
 # Secrets et réglages calculés, sur le volume persistant ; Symfony les lit via /app/.env.prod.local (lien vers ce
@@ -79,13 +80,9 @@ if [ -z "${DATABASE_URL:-}" ]; then
 	fi
 fi
 
-[ -n "${ICC_MARKETPLACE_URL:-}" ] || missing="$missing ICC_MARKETPLACE_URL"
 if [ -n "$missing" ]; then
 	echo "Imperium Clan Central : configuration manquante :$missing (voir docker/.env.example)." >&2
 	exit 1
-fi
-if { [ -z "${ICC_PLUGIN_TRUSTED_KEYS:-}" ] || [ "$ICC_PLUGIN_TRUSTED_KEYS" = '{}' ]; } && [ ! -s "${ICC_PLUGIN_TRUSTED_KEYS_FILE:-/nonexistent}" ]; then
-	echo "Imperium Clan Central : aucune clé de market approuvée (ICC_PLUGIN_TRUSTED_KEYS), aucun plugin ne pourra être installé (clé du market : php bin/console market:public-key)." >&2
 fi
 
 echo 'Imperium Clan Central : attente de la base de données…'

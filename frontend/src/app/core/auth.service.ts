@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, catchError, map, of, tap } from 'rxjs';
+import type { MarketProbe } from '../features/marketplace/marketplace-picker';
 
 export interface CurrentUser {
   readonly id: string; // UUID opaque : ni généré ni interprété côté client
@@ -14,6 +15,12 @@ export interface CurrentUser {
   readonly theme: string | null;
   /** Langue choisie ; null = langue par défaut du site (ou du navigateur). */
   readonly locale: string | null;
+}
+
+/** Installation en attente : market imposé par le serveur ou à choisir. */
+export interface SetupState {
+  readonly pending: boolean;
+  readonly marketplace?: { readonly url: string | null; readonly locked: boolean };
 }
 
 /**
@@ -49,14 +56,27 @@ export class AuthService {
 
   /** Installation : vrai tant qu'aucun compte n'existe (formulaire du premier administrateur). */
   setupPending(): Observable<boolean> {
-    return this.http.get<{ pending: boolean }>('/api/setup').pipe(
-      map((state) => state.pending),
-      catchError(() => of(false)),
-    );
+    return this.setupState().pipe(map((state) => state.pending));
+  }
+
+  setupState(): Observable<SetupState> {
+    return this.http.get<SetupState>('/api/setup').pipe(catchError(() => of({ pending: false })));
+  }
+
+  /** Test de connexion au market pendant l'installation (le code d'installation est exigé par le serveur). */
+  testSetupMarketplace(code: string, url: string): Observable<MarketProbe> {
+    return this.http.post<MarketProbe>('/api/setup/marketplace-test', { code, url });
   }
 
   /** Crée le premier administrateur ; la session est ouverte par le serveur, recharger ensuite avec refresh(). */
-  setup(input: { code: string; email: string; displayName: string; password: string }): Observable<void> {
+  setup(input: {
+    code: string;
+    email: string;
+    displayName: string;
+    password: string;
+    marketplaceUrl: string;
+    marketplaceKeys: Readonly<Record<string, string>>;
+  }): Observable<void> {
     return this.http.post<unknown>('/api/setup', input).pipe(map(() => undefined));
   }
 

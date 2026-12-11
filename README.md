@@ -81,7 +81,7 @@ avec Journaux et Traduction).
 (deux adresses publiques, aucun secret) et la configuration du reverse proxy. **Instance seule** :
 
 ```bash
-cp docker/.env.example docker/.env          # adresse publique, market et sa clé publique
+cp docker/.env.example docker/.env          # adresse publique (le market est demandé à l'installation)
 docker compose -f docker/compose.yaml --env-file docker/.env up -d    # --build pour construire l'image localement
 docker compose -f docker/compose.yaml logs app | grep INSTALLATION   # code d'installation
 ```
@@ -95,6 +95,9 @@ Premier lancement, sans aucun secret à fournir :
 - tant qu'aucun compte n'existe, `app:setup:code` affiche un code d'installation dans les journaux ; l'interface
   (`/setup`) le demande pour créer le premier administrateur (`/api/setup`, public, limité à 10 essais / 15 min par IP,
   fermé dès le premier compte). Présentation Docker Hub : `DOCKERHUB.md`.
+- le formulaire d'installation demande aussi le market : adresse testée depuis le serveur (`/api/setup/marketplace-test`,
+  code d'installation exigé), clé de signature affichée puis approuvée (`MarketplaceSettings`, en plus de
+  `ICC_PLUGIN_TRUSTED_KEYS`) ; modifiable dans Administration → Plugins. `ICC_MARKETPLACE_URL`, si définie, l'impose.
 
 Le volume `/data` (plugins installés et caches compilés) est partagé par `app` et `worker`.
 `ICC_SAFE_MODE=1` démarre sans plugin en cas de problème.

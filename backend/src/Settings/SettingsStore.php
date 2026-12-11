@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Settings;
 
+use App\Entity\MarketplaceSettings;
 use App\Entity\SiteSettings;
 use App\Entity\SmtpSettings;
 use Doctrine\ORM\EntityManagerInterface;
@@ -19,6 +20,11 @@ final readonly class SettingsStore
     public function site(): SiteSettings
     {
         return $this->singleton(SiteSettings::class);
+    }
+
+    public function marketplace(): MarketplaceSettings
+    {
+        return $this->singleton(MarketplaceSettings::class);
     }
 
     public function smtp(): SmtpSettings

@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { i18nKey } from 'icc-sdk';
 import { Observable, filter, interval, startWith, switchMap, take, timeout } from 'rxjs';
+import type { MarketChoice, MarketProbe } from '../features/marketplace/marketplace-picker';
 
 export type PluginKind = 'feature' | 'service' | 'admin';
 
@@ -99,10 +100,29 @@ export interface PluginOperation {
   readonly finishedAt: string | null;
 }
 
+/** Market utilisé par l'instance : adresse (imposée par le serveur ou choisie) et clés approuvées depuis l'interface. */
+export interface MarketplaceSettings {
+  readonly url: string | null;
+  readonly locked: boolean;
+  readonly keys: Readonly<Record<string, string>>;
+}
+
 /** API d'administration des plugins (réservée à ROLE_ADMIN côté serveur). */
 @Injectable({ providedIn: 'root' })
 export class PluginAdminService {
   private readonly http = inject(HttpClient);
+
+  marketplaceSettings(): Observable<MarketplaceSettings> {
+    return this.http.get<MarketplaceSettings>('/api/admin/marketplace/settings');
+  }
+
+  testMarketplace(url: string): Observable<MarketProbe> {
+    return this.http.post<MarketProbe>('/api/admin/marketplace/test', { url });
+  }
+
+  saveMarketplace(choice: MarketChoice): Observable<MarketplaceSettings> {
+    return this.http.put<MarketplaceSettings>('/api/admin/marketplace/settings', choice);
+  }
 
   catalog(query: string, page = 1): Observable<CatalogPage> {
     const params = new HttpParams().set('q', query).set('page', page);
