@@ -142,6 +142,18 @@ final readonly class ApiNinjas
     }
 
     /**
+     * Célébrités dont le nom correspond (30 au plus, sans distinction de casse) : valeur nette (USD), taille (m),
+     * date de naissance, nationalité (code ISO), métiers. Usage commercial réservé aux offres payantes d'API Ninjas.
+     *
+     * @return list<array<string, mixed>> champs : name, net_worth, gender, nationality, occupation (liste), height,
+     *                                    birthday (AAAA-MM-JJ), age, is_alive
+     */
+    public function celebrity(string $name): array
+    {
+        return self::listOf($this->request('/v1/celebrity', ['name' => self::text($name, 100)]));
+    }
+
+    /**
      * Lieux correspondant à une ville (pays facultatif : nom ou code ISO), avec coordonnées et fuseau horaire.
      *
      * @return list<array<string, mixed>>

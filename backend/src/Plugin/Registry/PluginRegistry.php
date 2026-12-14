@@ -113,6 +113,7 @@ final class PluginRegistry
      * Plugins activés, présents sur disque, compatibles avec cette version du cœur et dont chaque dépendance est
      * elle-même chargée dans une version compatible ; triés pour que les dépendances précèdent les plugins qui en ont
      * besoin (ordre des bundles). Un plugin dont une dépendance manque n'est pas chargé : il ne casse pas le conteneur.
+     * Dépendance facultative (ADR 0012) : absente, elle est ignorée ; chargée, elle passe avant et doit être compatible.
      *
      * @return list<RegistryEntry>
      */
@@ -126,23 +127,21 @@ final class PluginRegistry
         }
 
         $ordered = [];
-        do {
-            $progress = false;
-            foreach ($candidates as $id => $entry) {
-                $ready = true;
-                foreach ($entry->dependencies as $dependency => $constraint) {
-                    if (!isset($ordered[$dependency])) {
-                        $ready = false;
-                        break;
+        // Premier passage : on attend aussi les dépendances facultatives encore candidates. Si plus rien n'avance
+        // (cycle par des dépendances facultatives), second passage qui ne les attend plus.
+        foreach ([true, false] as $waitForOptional) {
+            do {
+                $progress = false;
+                foreach ($candidates as $id => $entry) {
+                    if (!self::ready($entry, $ordered, $waitForOptional ? $candidates : [])) {
+                        continue;
                     }
-                }
-                if ($ready) {
                     $ordered[$id] = $entry;
                     unset($candidates[$id]);
                     $progress = true;
                 }
-            }
-        } while ($progress && [] !== $candidates);
+            } while ($progress && [] !== $candidates);
+        }
 
         // Restent : dépendance absente ou cycle. Puis éviction en cascade des versions incompatibles.
         do {
@@ -155,10 +154,37 @@ final class PluginRegistry
                         continue 2;
                     }
                 }
+                foreach ($entry->optionalDependencies as $dependency => $constraint) {
+                    if (isset($ordered[$dependency]) && !Semver::satisfies($ordered[$dependency]->version, $constraint)) {
+                        unset($ordered[$id]);
+                        $evicted = true;
+                        continue 2;
+                    }
+                }
             }
         } while ($evicted);
 
         return array_values($ordered);
+    }
+
+    /**
+     * @param array<string, RegistryEntry> $ordered déjà chargés
+     * @param array<string, RegistryEntry> $pending dépendances facultatives à attendre
+     */
+    private static function ready(RegistryEntry $entry, array $ordered, array $pending): bool
+    {
+        foreach ($entry->dependencies as $dependency => $constraint) {
+            if (!isset($ordered[$dependency])) {
+                return false;
+            }
+        }
+        foreach ($entry->optionalDependencies as $dependency => $constraint) {
+            if (isset($pending[$dependency])) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public function pathOf(RegistryEntry $entry): string

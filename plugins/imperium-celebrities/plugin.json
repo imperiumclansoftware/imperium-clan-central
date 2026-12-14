@@ -2,18 +2,42 @@
     "schema": 1,
     "id": "imperium.celebrities",
     "name": "Célébrités",
-    "version": "1.0.0",
+    "version": "2.1.0",
     "type": "feature",
-    "description": "Personnalités du cinéma et de la télévision : les plus populaires du moment, recherche, fiche avec biographie, photos et filmographie, et liste des célébrités suivies par chaque membre. Données fournies par le plugin TMDB.",
+    "description": "Fiches locales de célébrités : données fusionnées depuis TMDB, Wikidata / Wikipédia et API Ninjas (biographie, dates, nationalités, métiers, taille, fortune, réseaux sociaux), galerie d'images copiées depuis TMDB, Wikimedia Commons, un album Immich, les médias téléchargés ou un envoi, filmographie rattachée aux fiches Médias. Découverte des personnalités populaires et suivi par membre.",
     "vendor": "Imperium Clan Software",
-    "core": "^0.1.3",
+    "core": "^0.1.8",
     "dependencies": {
         "imperium.tmdb": "^1.2"
+    },
+    "optionalDependencies": {
+        "imperium.wikipedia": "^1.0",
+        "imperium.ninjas": "^1.1",
+        "imperium.immich": "^1.0",
+        "imperium.downloader": "^1.5",
+        "imperium.media": "^1.0"
     },
     "backend": {
         "namespace": "Plugin\\Imperium\\Celebrities\\",
         "bundle": "Plugin\\Imperium\\Celebrities\\CelebritiesPlugin"
     },
+    "permissions": [
+        {
+            "code": "edit",
+            "label": "Gérer les fiches de célébrités",
+            "description": "Créer, modifier, actualiser et supprimer les fiches, et gérer leurs galeries."
+        }
+    ],
+    "roles": [
+        {
+            "code": "editor",
+            "name": "Éditeur Célébrités",
+            "description": "Crée et tient à jour les fiches de célébrités et leurs galeries.",
+            "permissions": [
+                "edit"
+            ]
+        }
+    ],
     "frontend": {
         "remoteEntry": "remoteEntry.json",
         "exposedModule": "./routes",

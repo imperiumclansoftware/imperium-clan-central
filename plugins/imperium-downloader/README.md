@@ -3,6 +3,8 @@
 Plugin de **fonctionnalité** d'Imperium Clan Central : les membres collent le lien d'une publication **Instagram,
 Facebook, TikTok ou YouTube** et récupèrent ses vidéos, photos ou sa piste audio (MP3) dans leur bibliothèque.
 
+- Bibliothèque partagée (1.5) : `Api\MediaLibrary` donne aux autres plugins (Célébrités) les images téléchargées
+  par un membre, pour les importer.
 - Téléchargement en tâche de fond (file `plugin_jobs` du cœur ≥ 0.1.4), avancement en direct, annulation, nouvel essai.
 - Aperçu dans la page (images, lecteur vidéo / audio), visionneuse plein fenêtre (navigation entre les médias d’une
   publication : boutons, flèches du clavier, glissé tactile ; Échap pour fermer) et téléchargement de chaque fichier.

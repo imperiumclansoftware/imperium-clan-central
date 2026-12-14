@@ -46,6 +46,27 @@ final class PluginManifestTest extends TestCase
         self::assertSame([], PluginManifest::fromArray([...self::valid(), 'dependencies' => []])->dependencies);
     }
 
+    public function testOptionalDependenciesAreDeclaredLikeDependencies(): void
+    {
+        $manifest = PluginManifest::fromArray([...self::valid(), 'dependencies' => ['imperium.tmdb' => '^1.2'], 'optionalDependencies' => ['imperium.immich' => '^1.0', 'imperium.media' => '^1.0']]);
+
+        self::assertSame(['imperium.immich' => '^1.0', 'imperium.media' => '^1.0'], $manifest->optionalDependencies);
+        self::assertSame([], PluginManifest::fromArray(self::valid())->optionalDependencies);
+
+        foreach ([
+            ['dependencies' => ['imperium.tmdb' => '^1.2'], 'optionalDependencies' => ['imperium.tmdb' => '^1.2']], // les deux à la fois
+            ['optionalDependencies' => ['imperium.immich' => 'pas une contrainte']],
+            ['optionalDependencies' => ['imperium.immich']],
+        ] as $invalid) {
+            try {
+                PluginManifest::fromArray([...self::valid(), ...$invalid]);
+                self::fail('Manifeste accepté : '.json_encode($invalid));
+            } catch (InvalidPluginException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
     public function testTypes(): void
     {
         self::assertSame(PluginType::Feature, PluginManifest::fromArray(self::valid())->type);

@@ -55,6 +55,9 @@ final class PluginAdminTest extends WebTestCase
 
         $this->client->request('GET', '/api/plugins');
         self::assertResponseStatusCodeSame(401);
+
+        $this->client->request('GET', '/api/plugins/loaded');
+        self::assertResponseStatusCodeSame(401);
     }
 
     public function testAdminRequestsAnInstallation(): void
@@ -112,8 +115,45 @@ final class PluginAdminTest extends WebTestCase
         $plugins = array_column($list, null, 'id');
         self::assertIsArray($plugins['imperium.celebrities'] ?? null);
         self::assertIsArray($plugins['imperium.tmdb'] ?? null);
-        self::assertSame([['id' => 'imperium.tmdb', 'name' => 'TMDB', 'constraint' => '^1.2', 'installedVersion' => '1.2.0', 'satisfied' => false]], $plugins['imperium.celebrities']['dependencies']);
+        self::assertSame([['id' => 'imperium.tmdb', 'name' => 'TMDB', 'constraint' => '^1.2', 'installedVersion' => '1.2.0', 'satisfied' => false, 'optional' => false, 'active' => true]], $plugins['imperium.celebrities']['dependencies']);
         self::assertSame([['id' => 'imperium.celebrities', 'name' => 'Célébrités', 'enabled' => false]], $plugins['imperium.tmdb']['dependents']);
+    }
+
+    public function testOptionalDependenciesNeverBlockButMustBeCompatibleWhenEnabled(): void
+    {
+        $this->client->loginUser($this->user('admin@example.test', admin: true));
+        $this->installed(['id' => 'imperium.immich', 'name' => 'Immich', 'version' => '2.0.0', 'type' => 'service']);
+        $this->installed(['id' => 'imperium.celebrities', 'name' => 'Célébrités', 'version' => '2.0.0', 'optionalDependencies' => ['imperium.immich' => '^1.0', 'imperium.media' => '^1.0']]);
+        $this->setEnabled('imperium.celebrities', false);
+
+        // Immich activé dans une version refusée : Célébrités ne peut pas être activé.
+        $this->client->jsonRequest('POST', '/api/admin/plugin-operations', ['type' => 'enable', 'pluginId' => 'imperium.celebrities'], ['HTTP_X_XSRF_TOKEN' => 'tok']);
+        self::assertResponseStatusCodeSame(409);
+        self::assertStringContainsString('Immich', $this->errorOf());
+
+        // Immich désactivé (Médias absent) : rien ne bloque l'activation.
+        $this->setEnabled('imperium.immich', false);
+        $this->client->jsonRequest('POST', '/api/admin/plugin-operations', ['type' => 'enable', 'pluginId' => 'imperium.celebrities'], ['HTTP_X_XSRF_TOKEN' => 'tok']);
+        self::assertResponseStatusCodeSame(202);
+        $this->setEnabled('imperium.celebrities', true);
+
+        // Un plugin facultatif ne retient pas : désinstallation permise ; sa réactivation est refusée (version incompatible).
+        $this->client->jsonRequest('POST', '/api/admin/plugin-operations', ['type' => 'enable', 'pluginId' => 'imperium.immich'], ['HTTP_X_XSRF_TOKEN' => 'tok']);
+        self::assertResponseStatusCodeSame(409);
+        self::assertStringContainsString('Célébrités', $this->errorOf());
+
+        $this->client->request('GET', '/api/admin/plugins');
+        $list = json_decode((string) $this->client->getResponse()->getContent(), true);
+        self::assertIsArray($list);
+        $plugins = array_column($list, null, 'id');
+        self::assertIsArray($plugins['imperium.celebrities'] ?? null);
+        self::assertSame([
+            ['id' => 'imperium.immich', 'name' => 'Immich', 'constraint' => '^1.0', 'installedVersion' => '2.0.0', 'satisfied' => true, 'optional' => true, 'active' => false],
+            ['id' => 'imperium.media', 'name' => 'imperium.media', 'constraint' => '^1.0', 'installedVersion' => null, 'satisfied' => true, 'optional' => true, 'active' => false],
+        ], $plugins['imperium.celebrities']['dependencies']);
+
+        $this->client->jsonRequest('POST', '/api/admin/plugin-operations', ['type' => 'uninstall', 'pluginId' => 'imperium.immich'], ['HTTP_X_XSRF_TOKEN' => 'tok']);
+        self::assertResponseStatusCodeSame(202);
     }
 
     /** Gestionnaire d'entités courant : celui du test est vidé entre deux requêtes. */
@@ -173,6 +213,11 @@ final class PluginAdminTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
 
         $this->client->request('GET', '/api/plugins');
+        self::assertResponseIsSuccessful();
+        self::assertSame('[]', $this->client->getResponse()->getContent());
+
+        // Plugins chargés (dépendances facultatives côté interface) : aucun dans l'environnement de test.
+        $this->client->request('GET', '/api/plugins/loaded');
         self::assertResponseIsSuccessful();
         self::assertSame('[]', $this->client->getResponse()->getContent());
     }

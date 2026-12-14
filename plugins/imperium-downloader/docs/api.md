@@ -21,3 +21,17 @@ Le parcours ne télécharge rien : `yt-dlp --flat-playlist` (YouTube, TikTok) ou
 photos d'une page Facebook) en simulation, résultat mis en cache 15 minutes. Chaque publication renvoie son lien
 normalisé (`url`), à poster sur `/downloads` pour l'ajouter à la bibliothèque. Diagnostic côté serveur :
 `bin/console imperium-downloader:browse <lien du profil>`.
+
+## Service PHP pour les autres plugins (1.5)
+
+`Plugin\Imperium\Downloader\Api\MediaLibrary` (en dépendance facultative : `?MediaLibrary $library = null`, et vérifier
+le droit `imperium.downloader.download`). Ne donne accès qu'aux médias **du membre** passé en paramètre :
+
+- `images(owner, platform, author, limit, offset)` → `{items: [{downloadId, fileId, name, mime, size, platform,
+  author, title, sourceUrl, createdAt, url}], nextOffset}` : images (JPEG, PNG, WebP) des téléchargements terminés,
+  filtrables par réseau et par compte ;
+- `open(owner, downloadId, fileId)` → chemin, type et métadonnées du fichier, ou `null` (autre membre, absent, pas une
+  image) ;
+- `MediaLibrary::platforms()` : réseaux pris en charge.
+
+Utilisé par Célébrités 2.0 pour importer dans une galerie les photos téléchargées depuis les réseaux sociaux.

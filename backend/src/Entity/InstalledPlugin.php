@@ -59,6 +59,10 @@ class InstalledPlugin
     #[ORM\Column(type: Types::JSON, nullable: true)]
     private ?array $dependencies = null;
 
+    /** @var array<string, string>|null plugins facultatifs de la version installée : identifiant → contrainte (ADR 0012) */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $optionalDependencies = null;
+
     #[ORM\Column]
     private \DateTimeImmutable $installedAt;
 
@@ -96,6 +100,7 @@ class InstalledPlugin
         ];
         $this->settings = array_map(static fn (PluginSetting $s): array => $s->toArray(), $manifest->settings);
         $this->dependencies = $manifest->dependencies;
+        $this->optionalDependencies = $manifest->optionalDependencies;
         $this->updatedAt = new \DateTimeImmutable();
     }
 
@@ -109,6 +114,12 @@ class InstalledPlugin
     public function getDependencies(): array
     {
         return $this->dependencies ?? [];
+    }
+
+    /** @return array<string, string> plugins facultatifs : identifiant → contrainte de version */
+    public function getOptionalDependencies(): array
+    {
+        return $this->optionalDependencies ?? [];
     }
 
     public function getId(): Uuid

@@ -90,6 +90,12 @@ final class NinjasController extends AbstractController
         return $this->call($user, fn (): array => $this->ninjas->historicalEvents($text, $year, $month, $day));
     }
 
+    #[Route('/celebrities', name: 'celebrities', methods: ['GET'])]
+    public function celebrities(#[CurrentUser] User $user, #[MapQueryParameter] string $name = ''): JsonResponse
+    {
+        return $this->call($user, fn (): array => $this->ninjas->celebrity($name));
+    }
+
     #[Route('/geocoding', name: 'geocoding', methods: ['GET'])]
     public function geocode(#[CurrentUser] User $user, #[MapQueryParameter] string $city = '', #[MapQueryParameter] string $country = ''): JsonResponse
     {

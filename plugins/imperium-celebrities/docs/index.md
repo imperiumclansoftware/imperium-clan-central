@@ -1,18 +1,62 @@
-# API du plugin Célébrités
+# Célébrités
 
-Routes sous `/api/ext/imperium.celebrities`, réservées aux membres connectés, 120 appels par minute et par membre.
-Données issues du plugin TMDB (requis, `^1.2`), réduites et revalidées par `Service\CelebrityCatalog`.
+Fiches locales de personnalités : données réunies depuis plusieurs sources, galerie d'images et filmographie.
 
-| Route | Réponse |
-| --- | --- |
-| `GET /people/popular?page=` | `{page, totalPages, results: [{id, name, profilePath, department, knownFor, followed}]}` |
-| `GET /people/search?q=&page=` | idem (2 caractères au moins) |
-| `GET /people/{id}` | fiche : carte + `biography`, `birthday`, `deathday`, `placeOfBirth`, `alsoKnownAs`, `imdbId`, `photos`, `credits` (120 au plus : `{id, mediaType, title, roles, date, posterPath, vote, votes}`), `creditCount`, `followed` |
-| `GET /follows` | célébrités suivies par le membre connecté |
-| `PUT /follows/{id}` | suivre (vérifié sur TMDB ; 201, ou 200 si déjà suivie) |
-| `DELETE /follows/{id}` | ne plus suivre (204) |
+## Créer une fiche
 
-Erreurs TMDB (message traduit du plugin TMDB) : 503 non configuré, 404 introuvable, 429 quota, 502 indisponible.
+- **Découvrir** : cherchez une personnalité sur TMDB, ouvrez-la, puis « Créer la fiche ».
+- **Fiches › Nouvelle fiche** : recherche TMDB, recherche Wikidata (si le plugin Wikipédia est actif) ou saisie
+  d'un simple nom pour une personnalité absente des sources.
 
-Données : table `plugin_imperium_celebrities_follow` (membre, identifiant TMDB, nom, photo, métier), supprimées avec
-le compte du membre ; conservées à la désinstallation du plugin (ADR 0003).
+Une fiche déjà créée pour la même personne (même identifiant TMDB ou Wikidata) est réutilisée, jamais dupliquée.
+
+## Sources des données
+
+| Source | Plugin | Données |
+| --- | --- | --- |
+| TMDB | `imperium.tmdb` (requis) | nom, biographie, naissance / décès, lieu, genre, autres noms, réseaux, filmographie, photo |
+| Wikidata / Wikipédia | `imperium.wikipedia` | nom de naissance, nationalités, métiers, taille, site officiel, réseaux, résumé de l'article, catégorie Commons, portrait |
+| API Ninjas | `imperium.ninjas` (clé configurée) | fortune estimée ; à défaut taille, métiers, nationalité |
+
+« Actualiser depuis les sources » relit toutes les sources actives ; l'état de chacune (à jour, aucune donnée, en
+échec) est affiché sur la fiche. Une source en échec n'efface rien.
+
+Les champs modifiés à la main sont **verrouillés** : les actualisations ne les remplacent plus. « Revenir aux
+données des sources » les déverrouille et relit les sources.
+
+> API Ninjas : l'offre gratuite n'autorise pas l'usage commercial. Wikipédia : les résumés sont sous licence
+> CC BY-SA (attribution affichée sous la biographie).
+
+## Galerie
+
+« Ajouter des images » propose les sources disponibles pour le membre :
+
+- **TMDB** : photos de profil de la personnalité ;
+- **Wikimedia Commons** : catégorie Commons de la personnalité ou recherche par mots-clés (auteur et licence gardés) ;
+- **Immich** : un album ou une personne reconnue de votre serveur Immich (droit `imperium.immich.browse`) ;
+- **Téléchargements** : vos médias téléchargés (droit `imperium.downloader.download`), filtrés par défaut sur le
+  compte de la fiche (Instagram, Facebook, TikTok, YouTube) ;
+- **Envoyer des images** : JPEG, PNG ou WebP de 25 Mo au plus.
+
+Les images sont **copiées** dans le stockage du plugin (`ICC_PLUGIN_DATA_DIR/imperium.celebrities`) par une tâche de
+fond (service `jobs` en Docker) : la galerie reste complète même si la source disparaît. 1 000 images au plus par
+fiche ; une image identique (même contenu) n'est ajoutée qu'une fois. La première image copiée devient le portrait ;
+« Utiliser comme portrait » le change.
+
+## Filmographie
+
+La fiche se lit en onglets : **Biographie**, **Galerie**, **Films** et **Séries TV**. Les œuvres viennent de TMDB
+(remplacées à chaque actualisation) et s'affichent en cartes, des plus récentes aux plus anciennes. Quand le plugin
+**Médias** est actif, une carte ouvre la fiche Médias de l'œuvre (images, distribution, équipe technique) ; si
+cette fiche n'existe pas encore, le clic la crée (droit `imperium.media.edit`), sinon la carte renvoie vers TMDB.
+
+## Droits
+
+- Lecture des fiches, galeries, filmographies : tout membre connecté.
+- `imperium.celebrities.edit` (rôle « Éditeur Célébrités ») : création, modification, actualisation, suppression,
+  galeries.
+
+## Données
+
+Tables `plugin_imperium_celebrities_celebrity`, `_image`, `_credit` (et `_follow` pour les suivis) ; images dans le
+stockage du plugin, effacé à la désinstallation (les tables sont conservées, ADR 0003).

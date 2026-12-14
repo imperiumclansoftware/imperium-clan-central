@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Dto\ActivePluginOutput;
 use App\I18n\Translator;
 use App\Plugin\Manifest\PluginManifest;
+use App\Plugin\Sdk\ActivePlugins;
 use App\Repository\InstalledPluginRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -27,6 +28,7 @@ final class PluginController extends AbstractController
     public function __construct(
         private readonly InstalledPluginRepository $installed,
         private readonly Translator $translator,
+        private readonly ActivePlugins $loaded,
         #[Autowire('%app.plugins_dir%')] private readonly string $pluginsDir,
     ) {
     }
@@ -35,6 +37,16 @@ final class PluginController extends AbstractController
     public function active(): JsonResponse
     {
         return $this->json(array_values(array_filter(array_map(fn ($p): ?ActivePluginOutput => ActivePluginOutput::fromEntity($p, $this->translator), $this->installed->findEnabled()))));
+    }
+
+    /**
+     * Plugins réellement chargés par le serveur, y compris ceux sans interface (services) : sert aux dépendances
+     * facultatives côté interface (IccPlugins de icc-sdk, ADR 0012).
+     */
+    #[Route('/api/plugins/loaded', name: 'plugin_loaded_list', methods: ['GET'])]
+    public function loaded(): JsonResponse
+    {
+        return $this->json(array_map(static fn (string $id, string $version): array => ['id' => $id, 'version' => $version], array_keys($this->loaded->all()), array_values($this->loaded->all())));
     }
 
     #[Route(

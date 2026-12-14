@@ -9,6 +9,7 @@ use App\Controller\ApiErrors;
 use App\Dto\InstalledPluginOutput;
 use App\Dto\PluginOperationInput;
 use App\Dto\PluginOperationOutput;
+use App\Entity\InstalledPlugin;
 use App\Entity\PluginOperation;
 use App\Entity\PluginOperationType;
 use App\Entity\User;
@@ -167,7 +168,7 @@ final class PluginAdminController extends AbstractController
         try {
             if (null !== $plugin) {
                 match ($input->type) {
-                    PluginOperationType::Enable => $this->dependencies->assertSatisfied($plugin->getName(), $plugin->getDependencies()),
+                    PluginOperationType::Enable => $this->enableCheck($plugin),
                     PluginOperationType::Disable => $this->dependencies->assertNotRequired($plugin),
                     PluginOperationType::Uninstall => $this->dependencies->assertNotRequired($plugin, byInstalled: true),
                     default => null,
@@ -184,6 +185,13 @@ final class PluginAdminController extends AbstractController
         $this->bus->dispatch(new PluginOperationMessage((string) $operation->getId()));
 
         return $this->json($this->operationOutput($operation), Response::HTTP_ACCEPTED);
+    }
+
+    /** Activation : plugins requis activés et compatibles, plugins facultatifs activés compatibles (ADR 0012). */
+    private function enableCheck(InstalledPlugin $plugin): void
+    {
+        $this->dependencies->assertSatisfied($plugin->getName(), $plugin->getDependencies(), [], $plugin->getOptionalDependencies());
+        $this->dependencies->assertOptionalDependentsAccept($plugin->getPluginId(), $plugin->getName(), $plugin->getVersion());
     }
 
     private function operationOutput(PluginOperation $operation): PluginOperationOutput

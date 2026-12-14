@@ -39,6 +39,34 @@ final readonly class TmdbImages
             return ['file' => $local, 'type' => $type];
         }
 
+        $content = $this->download($size, $file, $type);
+        if (!is_dir(\dirname($local)) && !mkdir(\dirname($local), 0o755, true) && !is_dir(\dirname($local))) {
+            throw new \RuntimeException('Dossier des images TMDB inaccessible.');
+        }
+        $tmp = $local.'.'.bin2hex(random_bytes(4)).'.tmp';
+        file_put_contents($tmp, $content);
+        rename($tmp, $local); // écriture atomique : jamais de fichier partiel servi
+
+        return ['file' => $local, 'type' => $type];
+    }
+
+    /**
+     * Image téléchargée sans passer par le cache disque du proxy (1.3) : pour un plugin qui la copie dans son stockage.
+     *
+     * @return array{content: string, type: string}
+     */
+    public function content(string $size, string $file): array
+    {
+        if (!\in_array($size, self::SIZES, true) || 1 !== preg_match(self::FILE_PATTERN, $file)) {
+            throw TmdbException::of(TmdbException::NOT_FOUND);
+        }
+        $type = str_ends_with($file, '.png') ? 'image/png' : 'image/jpeg';
+
+        return ['content' => $this->download($size, $file, $type), 'type' => $type];
+    }
+
+    private function download(string $size, string $file, string $type): string
+    {
         try {
             $response = $this->client->request('GET', self::HOST.$size.'/'.$file, ['timeout' => 10, 'max_duration' => 30, 'max_redirects' => 0]);
             if (404 === $response->getStatusCode()) {
@@ -56,13 +84,7 @@ final readonly class TmdbImages
         if (\strlen($content) > self::MAX_BYTES || !str_starts_with($content, $magic)) {
             throw TmdbException::of(TmdbException::UNAVAILABLE);
         }
-        if (!is_dir(\dirname($local)) && !mkdir(\dirname($local), 0o755, true) && !is_dir(\dirname($local))) {
-            throw new \RuntimeException('Dossier des images TMDB inaccessible.');
-        }
-        $tmp = $local.'.'.bin2hex(random_bytes(4)).'.tmp';
-        file_put_contents($tmp, $content);
-        rename($tmp, $local); // écriture atomique : jamais de fichier partiel servi
 
-        return ['file' => $local, 'type' => $type];
+        return $content;
     }
 }

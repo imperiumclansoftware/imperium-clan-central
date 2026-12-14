@@ -2,9 +2,9 @@
     "schema": 1,
     "id": "imperium.ninjas",
     "name": "API Ninjas",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "type": "service",
-    "description": "Service API Ninjas pour les autres plugins : citations, faits, blagues, devinettes, culture générale, histoire, météo et prévisions, qualité de l’air, géocodage, taux de change, heure dans le monde et jours fériés. Quatre widgets d’accueil. Clé d’API chiffrée, quotas du compte suivis, aucune réponse conservée (offre gratuite).",
+    "description": "Service API Ninjas pour les autres plugins : citations, faits, blagues, devinettes, culture générale, histoire, célébrités, météo et prévisions, qualité de l’air, géocodage, taux de change, heure dans le monde et jours fériés. Quatre widgets d’accueil. Clé d’API chiffrée, quotas du compte suivis, aucune réponse conservée (offre gratuite).",
     "vendor": "Imperium Clan Software",
     "core": "^0.1.2",
     "backend": {

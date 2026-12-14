@@ -1,10 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { UiAlert, UiBadge, UiButton, UiLoader } from 'ic-angular-uikit';
 import { I18n, TmdbClient, TranslatePipe, i18nKey } from 'icc-sdk';
-import { CelebrityDetail, CelebritiesApi, Credit, DEPARTMENTS, DOMAIN } from './api';
+import { CelebrityDetail, CelebritiesApi, Credit, DEPARTMENTS, DOMAIN, SheetsApi, apiError } from './api';
 
 type CreditFilter = 'all' | 'movie' | 'tv';
 const PAGE = 40;
@@ -15,7 +15,7 @@ const PAGE = 40;
   imports: [RouterLink, TranslatePipe, UiAlert, UiBadge, UiButton, UiLoader],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <p><a routerLink="..">← {{ 'Toutes les célébrités' | t }}</a></p>
+    <p><a routerLink="/p/imperium.celebrities">← {{ 'Toutes les célébrités' | t }}</a></p>
 
     @if (person.error(); as e) {
       <ui-alert tone="danger">{{ message(e) }}</ui-alert>
@@ -43,6 +43,11 @@ const PAGE = 40;
                   [attr.aria-pressed]="p.followed" (click)="toggle(p)">
             {{ (p.followed ? 'Suivie — ne plus suivre' : 'Suivre') | t }}
           </button>
+          @if (sheet.value()?.[p.id]; as existing) {
+            <a uiButton variant="outline" icon="lucide:user" [routerLink]="existing.url">{{ 'Voir la fiche' | t }}</a>
+          } @else if (sheetStatus.value()?.canEdit) {
+            <button uiButton variant="outline" icon="lucide:plus" [loading]="creating()" [disabled]="creating()" (click)="createSheet(p.id)">{{ 'Créer la fiche' | t }}</button>
+          }
           @if (error(); as e) {
             <ui-alert tone="danger" dismissible (dismissed)="error.set(null)">{{ e }}</ui-alert>
           }
@@ -184,6 +189,16 @@ export class PersonPage {
     params: () => (/^[1-9]\d{0,8}$/.test(this.id()) ? Number(this.id()) : 0),
     stream: ({ params }) => this.api.person(params),
   });
+  private readonly sheets = inject(SheetsApi);
+  private readonly router = inject(Router);
+  protected readonly sheetStatus = rxResource({ stream: () => this.sheets.status() });
+  /** Fiche locale existante pour cette personne. */
+  protected readonly sheet = rxResource({
+    params: () => (/^[1-9]\d{0,8}$/.test(this.id()) ? Number(this.id()) : 0),
+    stream: ({ params }) => this.sheets.byTmdb(params > 0 ? [params] : []),
+  });
+  protected readonly creating = signal(false);
+
   /** Fiche affichée, mise à jour localement après Suivre / Ne plus suivre. */
   protected readonly current = linkedSignal<CelebrityDetail | undefined>(() => this.person.value());
 
@@ -210,6 +225,21 @@ export class PersonPage {
 
   protected department(code: string): string | null {
     return DEPARTMENTS[code] ?? null;
+  }
+
+  /** Crée la fiche locale de la personne (données fusionnées des sources) puis l'ouvre. */
+  protected createSheet(tmdbId: number): void {
+    this.creating.set(true);
+    this.sheets.import({ tmdbId }).subscribe({
+      next: (sheet) => {
+        this.creating.set(false);
+        void this.router.navigateByUrl(sheet.url);
+      },
+      error: (e: unknown) => {
+        this.creating.set(false);
+        this.error.set(apiError(e, this.t('Création impossible pour le moment.')));
+      },
+    });
   }
 
   /** Date ISO (AAAA-MM-JJ) lue à midi : pas de décalage d'un jour selon le fuseau. */

@@ -12,3 +12,6 @@ x --domain imperium.celebrities --manifest plugins/imperium-celebrities/plugin.j
 x --domain imperium.hello --manifest examples/plugins/imperium-hello/plugin.json --out examples/plugins/imperium-hello/i18n examples/plugins/imperium-hello/backend/src frontend/projects/plugin-hello/src
 x --domain imperium.downloader --manifest plugins/imperium-downloader/plugin.json --out plugins/imperium-downloader/i18n plugins/imperium-downloader/backend/src frontend/projects/plugin-downloader/src
 x --domain imperium.ninjas --manifest plugins/imperium-ninjas/plugin.json --out plugins/imperium-ninjas/i18n plugins/imperium-ninjas/backend/src frontend/projects/plugin-ninjas/src
+x --domain imperium.wikipedia --manifest plugins/imperium-wikipedia/plugin.json --out plugins/imperium-wikipedia/i18n plugins/imperium-wikipedia/backend/src
+x --domain imperium.immich --manifest plugins/imperium-immich/plugin.json --out plugins/imperium-immich/i18n plugins/imperium-immich/backend/src
+x --domain imperium.media --manifest plugins/imperium-media/plugin.json --out plugins/imperium-media/i18n plugins/imperium-media/backend/src frontend/projects/plugin-media/src

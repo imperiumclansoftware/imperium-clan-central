@@ -91,6 +91,21 @@ final class NinjasTest extends TestCase
         yield 'mois' => [static fn (ApiNinjas $n): mixed => $n->historicalEvents(null, null, 13)];
     }
 
+    public function testCelebritiesAreSearchedByName(): void
+    {
+        $urls = [];
+        $client = new MockHttpClient(function (string $method, string $url) use (&$urls): MockResponse {
+            $urls[] = $url;
+
+            return new MockResponse('[{"name":"marion cotillard","net_worth":20000000,"nationality":"fr","occupation":["actor"],"height":1.69},"x"]', ['http_code' => 200]);
+        });
+
+        $result = $this->ninjas($client, ['apiKey' => 'k'])->celebrity("  Marion \t Cotillard ");
+
+        self::assertSame('https://api.api-ninjas.com/v1/celebrity?name=Marion%20Cotillard', $urls[0]);
+        self::assertSame([['name' => 'marion cotillard', 'net_worth' => 20000000, 'nationality' => 'fr', 'occupation' => ['actor'], 'height' => 1.69]], $result);
+    }
+
     /** @param \Closure(ApiNinjas): mixed $call */
     #[DataProvider('invalidCalls')]
     public function testInvalidParametersNeverReachTheApi(\Closure $call): void

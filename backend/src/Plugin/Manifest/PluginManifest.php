@@ -53,6 +53,8 @@ final readonly class PluginManifest
         public array $widgets = [],
         /** @var array<string, string> plugins requis : identifiant → contrainte de version (cœur ≥ 0.1.3) */
         public array $dependencies = [],
+        /** @var array<string, string> plugins facultatifs, utilisés s'ils sont activés : identifiant → contrainte (cœur ≥ 0.1.8) */
+        public array $optionalDependencies = [],
     ) {
     }
 
@@ -74,7 +76,7 @@ final readonly class PluginManifest
     /** @param array<mixed> $data */
     public static function fromArray(array $data): self
     {
-        self::onlyKeys($data, ['schema', 'id', 'name', 'version', 'description', 'vendor', 'core', 'type', 'backend', 'frontend', 'permissions', 'roles', 'settings', 'dependencies'], 'plugin.json');
+        self::onlyKeys($data, ['schema', 'id', 'name', 'version', 'description', 'vendor', 'core', 'type', 'backend', 'frontend', 'permissions', 'roles', 'settings', 'dependencies', 'optionalDependencies'], 'plugin.json');
 
         if (self::SCHEMA !== ($data['schema'] ?? null)) {
             throw new InvalidPluginException('Champ "schema" : seule la valeur {value} est prise en charge.', ['value' => self::SCHEMA]);
@@ -143,8 +145,29 @@ final readonly class PluginManifest
             self::settings($data['settings'] ?? []),
             $widgetsModule,
             $widgets,
-            self::parseDependencies($data['dependencies'] ?? [], $id),
+            $dependencies = self::parseDependencies($data['dependencies'] ?? [], $id),
+            self::parseOptionalDependencies($data['optionalDependencies'] ?? [], $id, $dependencies),
         );
+    }
+
+    /**
+     * Plugins facultatifs : {"editeur.nom": "^1.0"}. Jamais installés automatiquement ; s'ils sont activés, leur version
+     * doit satisfaire la contrainte, et le plugin les charge avant lui (voir ADR 0012).
+     *
+     * @param array<string, string> $dependencies plugins requis (un même plugin ne peut pas être les deux)
+     *
+     * @return array<string, string>
+     */
+    public static function parseOptionalDependencies(mixed $optional, string $id, array $dependencies = []): array
+    {
+        $result = self::parseDependencies($optional, $id, 'optionalDependencies');
+        foreach (array_keys($result) as $dependency) {
+            if (isset($dependencies[$dependency])) {
+                throw new InvalidPluginException('Champ "optionalDependencies" : {plugin} est déjà requis dans "dependencies".', ['plugin' => $dependency]);
+            }
+        }
+
+        return $result;
     }
 
     /**
@@ -153,30 +176,30 @@ final readonly class PluginManifest
      *
      * @return array<string, string>
      */
-    public static function parseDependencies(mixed $dependencies, string $id): array
+    public static function parseDependencies(mixed $dependencies, string $id, string $field = 'dependencies'): array
     {
         if ([] === $dependencies) {
             return [];
         }
         if (!\is_array($dependencies) || array_is_list($dependencies) || \count($dependencies) > self::MAX_DEPENDENCIES) {
-            throw new InvalidPluginException('Champ "dependencies" invalide : objet {"editeur.nom": "contrainte"} de {max} plugins au plus.', ['max' => self::MAX_DEPENDENCIES]);
+            throw new InvalidPluginException('Champ "{field}" invalide : objet {"editeur.nom": "contrainte"} de {max} plugins au plus.', ['field' => $field, 'max' => self::MAX_DEPENDENCIES]);
         }
         $result = [];
         foreach ($dependencies as $dependency => $constraint) {
             $dependency = (string) $dependency;
             if (1 !== preg_match(self::ID_PATTERN, $dependency) || \strlen($dependency) > 64) {
-                throw new InvalidPluginException('Champ "dependencies" : identifiant de plugin invalide ({plugin}).', ['plugin' => mb_substr($dependency, 0, 64)]);
+                throw new InvalidPluginException('Champ "{field}" : identifiant de plugin invalide ({plugin}).', ['field' => $field, 'plugin' => mb_substr($dependency, 0, 64)]);
             }
             if ($dependency === $id) {
-                throw new InvalidPluginException('Champ "dependencies" : un plugin ne peut pas dépendre de lui-même.');
+                throw new InvalidPluginException('Champ "{field}" : un plugin ne peut pas dépendre de lui-même.', ['field' => $field]);
             }
             if (!\is_string($constraint) || '' === trim($constraint) || \strlen($constraint) > 64) {
-                throw new InvalidPluginException('Champ "dependencies" : contrainte de version invalide pour {plugin} (ex. ^1.2).', ['plugin' => $dependency]);
+                throw new InvalidPluginException('Champ "{field}" : contrainte de version invalide pour {plugin} (ex. ^1.2).', ['field' => $field, 'plugin' => $dependency]);
             }
             try {
                 (new VersionParser())->parseConstraints($constraint);
             } catch (\UnexpectedValueException) {
-                throw new InvalidPluginException('Champ "dependencies" : contrainte de version invalide pour {plugin} (ex. ^1.2).', ['plugin' => $dependency]);
+                throw new InvalidPluginException('Champ "{field}" : contrainte de version invalide pour {plugin} (ex. ^1.2).', ['field' => $field, 'plugin' => $dependency]);
             }
             $result[$dependency] = $constraint;
         }

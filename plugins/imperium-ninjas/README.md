@@ -8,6 +8,7 @@ sans qu'ils gèrent la clé ni les quotas, plus quatre widgets d'accueil.
 - Lieux : géocodage (ville → coordonnées, fuseau), météo actuelle et prévisions sur 5 jours, qualité de l'air,
   heure dans le monde, jours fériés de l'année.
 - Devises : taux de change quotidien, conversion.
+- Personnalités (1.1) : recherche par nom (fortune estimée, taille, métiers), utilisée par Célébrités 2.0.
 - Widgets : « Citation du jour », « Météo » (ville au choix, prévisions au verso), « Le saviez-vous ? » (fait, blague,
   devinette, culture générale, conseil ou histoire du jour), « Taux de change » (convertisseur au verso).
 

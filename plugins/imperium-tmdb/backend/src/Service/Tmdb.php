@@ -148,6 +148,40 @@ final readonly class Tmdb
         return $this->get('/tv/'.self::id($id), ['append_to_response' => 'credits,videos,recommendations,content_ratings'], $this->detailTtl());
     }
 
+    /**
+     * Distribution et équipe complètes (1.3) : film → /credits ; série → /aggregate_credits (toutes les saisons,
+     * rôles et postes avec leur nombre d'épisodes).
+     *
+     * @return array<mixed>
+     */
+    public function credits(string $media, int $id): array
+    {
+        $media = self::media($media, ['movie', 'tv']);
+
+        return $this->get('/'.$media.'/'.self::id($id).('tv' === $media ? '/aggregate_credits' : '/credits'), [], $this->detailTtl());
+    }
+
+    /**
+     * Images d'un film ou d'une série (affiches, images de fond, logos) dans la langue du membre, en anglais et sans
+     * texte (1.3).
+     *
+     * @return array<mixed>
+     */
+    public function images(string $media, int $id): array
+    {
+        return $this->get('/'.self::media($media, ['movie', 'tv']).'/'.self::id($id).'/images', ['include_image_language' => $this->language().',en,null'], $this->detailTtl(), localized: false);
+    }
+
+    /**
+     * Vidéos (bandes-annonces, extraits…) dans la langue du membre et en anglais (1.3).
+     *
+     * @return array<mixed>
+     */
+    public function videos(string $media, int $id): array
+    {
+        return $this->get('/'.self::media($media, ['movie', 'tv']).'/'.self::id($id).'/videos', ['include_video_language' => $this->language().',en'], $this->detailTtl(), localized: false);
+    }
+
     /** @return array<mixed> */
     public function season(int $tvId, int $season): array
     {
@@ -239,6 +273,14 @@ final readonly class Tmdb
             $this->logger->warning('TMDB injoignable.', ['path' => $path, 'error' => $e->getMessage()]);
             throw TmdbException::of(TmdbException::UNAVAILABLE, $e);
         }
+    }
+
+    /** Code de langue ISO 639-1 du membre (fr, en…). */
+    private function language(): string
+    {
+        $language = strtolower(substr($this->translator->locale(), 0, 2));
+
+        return 1 === preg_match('/^[a-z]{2}$/', $language) ? $language : 'en';
     }
 
     private function adult(): bool

@@ -38,7 +38,7 @@ final readonly class CelebrityCatalog
      *
      * @return array{id: int, name: string, profilePath: ?string, department: string, knownFor: list<string>, biography: string, birthday: ?string, deathday: ?string, placeOfBirth: string, alsoKnownAs: list<string>, imdbId: ?string, photos: list<string>, credits: list<array<string, mixed>>, creditCount: int}
      */
-    public function person(int $id): array
+    public function person(int $id, int $maxCredits = self::MAX_CREDITS): array
     {
         $data = $this->tmdb->person($id);
         $card = self::card($data);
@@ -106,7 +106,7 @@ final readonly class CelebrityCatalog
             // Identifiant IMDb validé : le lien est construit côté client vers imdb.com uniquement.
             'imdbId' => \is_string($imdb) && 1 === preg_match('/^nm\d{1,10}$/', $imdb) ? $imdb : null,
             'photos' => $photos,
-            'credits' => \array_slice($credits, 0, self::MAX_CREDITS),
+            'credits' => \array_slice($credits, 0, max(1, $maxCredits)),
             'creditCount' => \count($credits),
         ];
     }

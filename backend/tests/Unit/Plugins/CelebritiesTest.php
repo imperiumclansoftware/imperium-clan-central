@@ -8,14 +8,29 @@ use App\I18n\TranslationProviders;
 use App\I18n\Translator;
 use App\Plugin\Manifest\PluginManifest;
 use App\Plugin\Settings\PluginSettingsReader;
+use App\Plugin\Storage\PluginStorage;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
+use Plugin\Imperium\Celebrities\Dto\CelebrityInput;
+use Plugin\Imperium\Celebrities\Entity\Celebrity;
+use Plugin\Imperium\Celebrities\Entity\CelebrityImage;
+use Plugin\Imperium\Celebrities\Message\ImportCelebrityImage;
 use Plugin\Imperium\Celebrities\Service\CelebrityCatalog;
+use Plugin\Imperium\Celebrities\Service\CelebrityFiles;
+use Plugin\Imperium\Celebrities\Service\CelebrityImporter;
+use Plugin\Imperium\Celebrities\Service\Clean;
+use Plugin\Imperium\Celebrities\Service\Gallery;
 use Plugin\Imperium\Tmdb\Service\Tmdb;
+use Plugin\Imperium\Tmdb\Service\TmdbImages;
+use Plugin\Imperium\Wikipedia\Service\Wikipedia;
 use Psr\Log\NullLogger;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DelayStamp;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 
@@ -25,7 +40,7 @@ final class CelebritiesTest extends TestCase
     public static function setUpBeforeClass(): void
     {
         spl_autoload_register(static function (string $class): void {
-            foreach (['Plugin\\Imperium\\Tmdb\\' => 'imperium-tmdb', 'Plugin\\Imperium\\Celebrities\\' => 'imperium-celebrities'] as $prefix => $dir) {
+            foreach (['Plugin\\Imperium\\Tmdb\\' => 'imperium-tmdb', 'Plugin\\Imperium\\Celebrities\\' => 'imperium-celebrities', 'Plugin\\Imperium\\Wikipedia\\' => 'imperium-wikipedia'] as $prefix => $dir) {
                 if (str_starts_with($class, $prefix)) {
                     require_once \dirname(__DIR__, 4).'/plugins/'.$dir.'/backend/src/'.str_replace('\\', '/', substr($class, \strlen($prefix))).'.php';
                 }
@@ -41,6 +56,144 @@ final class CelebritiesTest extends TestCase
 
         self::assertSame(['imperium.tmdb' => '^1.2'], $celebrities->dependencies);
         self::assertTrue(\Composer\Semver\Semver::satisfies($tmdb->version, $celebrities->dependencies['imperium.tmdb']), 'la version livrée de TMDB satisfait la contrainte');
+    }
+
+    public function testOptionalDependenciesAreSatisfiedByTheShippedPlugins(): void
+    {
+        $root = \dirname(__DIR__, 4).'/plugins';
+        $celebrities = PluginManifest::fromFile($root.'/imperium-celebrities/plugin.json');
+
+        self::assertSame(['imperium.downloader', 'imperium.immich', 'imperium.media', 'imperium.ninjas', 'imperium.wikipedia'], array_keys($celebrities->optionalDependencies));
+        foreach ($celebrities->optionalDependencies as $id => $constraint) {
+            $shipped = PluginManifest::fromFile($root.'/'.str_replace('.', '-', $id).'/plugin.json');
+            self::assertTrue(\Composer\Semver\Semver::satisfies($shipped->version, $constraint), $id.' '.$shipped->version.' satisfait '.$constraint);
+        }
+    }
+
+    public function testEditedFieldsAreLockedAgainstSourceUpdates(): void
+    {
+        $celebrity = new Celebrity('Marion Cotillard', null);
+        $celebrity->sync(['biography' => 'TMDB', 'biographySource' => 'tmdb', 'heightCm' => 169, 'tmdbId' => 8293]);
+        self::assertSame('TMDB', $celebrity->getBiography());
+        self::assertSame('tmdb', $celebrity->getBiographySource());
+        self::assertNull($celebrity->getTmdbId(), 'les identifiants ne passent pas par sync()');
+
+        $celebrity->edit(['biography' => 'Écrite à la main', 'heightCm' => 169, 'name' => 'Marion Cotillard']);
+        self::assertSame(['biography'], $celebrity->getLockedFields(), 'seuls les champs changés sont verrouillés');
+        self::assertSame('manual', $celebrity->getBiographySource());
+
+        $celebrity->sync(['biography' => 'Wikipédia', 'biographySource' => 'wikipedia', 'heightCm' => 170, 'name' => 'MARION COTILLARD']);
+        self::assertSame('Écrite à la main', $celebrity->getBiography());
+        self::assertSame(170, $celebrity->getHeightCm());
+        self::assertSame('marion cotillard', $celebrity->getSortName());
+
+        $celebrity->unlock(Celebrity::EDITABLE);
+        $celebrity->sync(['biography' => 'Wikipédia', 'biographySource' => 'wikipedia']);
+        self::assertSame('wikipedia', $celebrity->getBiographySource());
+    }
+
+    public function testUnchangedValuesAreNotLocked(): void
+    {
+        // Fortune stockée en bigint (chaîne) : la même valeur renvoyée par le formulaire ne verrouille rien.
+        $celebrity = new Celebrity('Cate Blanchett', null);
+        $socials = [['platform' => 'instagram', 'handle' => 'exemple', 'url' => 'https://www.instagram.com/exemple/', 'source' => 'tmdb']];
+        $celebrity->sync(['netWorthUsd' => 95000000, 'occupations' => ['actrice'], 'socials' => $socials]);
+
+        $celebrity->edit(['netWorthUsd' => 95000000, 'occupations' => ['actrice'], 'socials' => $socials, 'birthPlace' => 'Melbourne']);
+
+        self::assertSame(['birthPlace'], $celebrity->getLockedFields());
+        self::assertSame(95000000, $celebrity->getNetWorthUsd());
+    }
+
+    public function testRateLimitedCopiesAreRetriedLater(): void
+    {
+        $bus = new class implements MessageBusInterface {
+            /** @var list<Envelope> */
+            public array $sent = [];
+
+            public function dispatch(object $message, array $stamps = []): Envelope
+            {
+                return $this->sent[] = new Envelope($message, $stamps);
+            }
+        };
+        $wikipedia = new Wikipedia(
+            new MockHttpClient(static fn (): MockResponse => new MockResponse('', ['http_code' => 429])),
+            new class implements PluginSettingsReader {
+                public function get(string $pluginId, string $code): string|int|bool|null
+                {
+                    return null;
+                }
+            },
+            new Translator(new TranslationProviders([]), new RequestStack()),
+            new ArrayAdapter(),
+            new RateLimiterFactory(['id' => 'wikimedia', 'policy' => 'token_bucket', 'limit' => 20, 'rate' => ['interval' => '1 second', 'amount' => 10]], new InMemoryStorage()),
+            new NullLogger(),
+        );
+        $dir = sys_get_temp_dir();
+        $gallery = new Gallery($this->createStub(EntityManagerInterface::class), $bus, new CelebrityFiles(new PluginStorage($dir, $dir)), new TmdbImages(new MockHttpClient(), new NullLogger(), $dir), new NullLogger(), $wikipedia);
+        $image = new CelebrityImage(new Celebrity('Cate Blanchett', null), CelebrityImage::WIKIMEDIA, 'Cate Blanchett.jpg', null);
+
+        $gallery->process($image);
+        self::assertSame(CelebrityImage::PENDING, $image->getStatus(), 'refus pour excès de requêtes : nouvelle tentative');
+        self::assertCount(1, $bus->sent);
+        $message = $bus->sent[0]->getMessage();
+        self::assertInstanceOf(ImportCelebrityImage::class, $message);
+        self::assertSame(1, $message->attempt);
+        self::assertSame(15000, $bus->sent[0]->last(DelayStamp::class)?->getDelay());
+
+        $gallery->process($image, 4);
+        self::assertSame(CelebrityImage::FAILED, $image->getStatus(), 'au-delà de 4 tentatives : échec');
+        self::assertCount(1, $bus->sent);
+    }
+
+    public function testSocialNetworksAreDeduplicatedAndChecked(): void
+    {
+        $socials = CelebrityImporter::socials([
+            ['platform' => 'instagram', 'handle' => 'marioncotillard', 'url' => 'https://www.instagram.com/marioncotillard/', 'source' => 'tmdb'],
+            ['platform' => 'instagram', 'handle' => '@MarionCotillard', 'url' => 'https://www.instagram.com/MarionCotillard/', 'source' => 'wikidata'],
+            ['platform' => 'x', 'handle' => 'x', 'url' => 'javascript:alert(1)', 'source' => 'manual'],
+        ]);
+
+        self::assertSame([['platform' => 'instagram', 'handle' => 'marioncotillard', 'url' => 'https://www.instagram.com/marioncotillard/', 'source' => 'tmdb']], $socials);
+    }
+
+    public function testManualInputIsCleaned(): void
+    {
+        $input = new CelebrityInput();
+        $input->name = "  Marion\x07 Cotillard ";
+        $input->biography = "Ligne 1\nLigne 2\x00";
+        $input->occupations = ['Actrice', ' Actrice ', 'Chanteuse'];
+        $input->website = 'javascript:alert(1)';
+        $input->socials = [['platform' => 'instagram', 'handle' => '@marioncotillard', 'url' => 'https://www.instagram.com/marioncotillard/']];
+
+        $values = $input->values();
+
+        self::assertSame('Marion Cotillard', $values['name']);
+        self::assertSame("Ligne 1\nLigne 2", $values['biography']);
+        self::assertSame(['Actrice', 'Chanteuse'], $values['occupations']);
+        self::assertNull($values['website']);
+        self::assertSame([['platform' => 'instagram', 'handle' => 'marioncotillard', 'url' => 'https://www.instagram.com/marioncotillard/', 'source' => 'manual']], $values['socials']);
+        self::assertSame('1975-09', Clean::date('1975-09'));
+        self::assertNull(Clean::date('30/09/1975'));
+    }
+
+    public function testGalleryReferencesAndFilesAreChecked(): void
+    {
+        self::assertTrue(Gallery::validRef(CelebrityImage::TMDB, '/4D0PpNI0kmP58hgrwGC3wCjxhnm.jpg'));
+        self::assertFalse(Gallery::validRef(CelebrityImage::TMDB, '../../etc/passwd.jpg'));
+        self::assertTrue(Gallery::validRef(CelebrityImage::WIKIMEDIA, 'Marion Cotillard Cannes 2017.jpg'));
+        self::assertFalse(Gallery::validRef(CelebrityImage::WIKIMEDIA, "a|b\n"));
+        self::assertTrue(Gallery::validRef(CelebrityImage::IMMICH, '0b3e9a7c-1d2e-4f5a-8b6c-7d8e9f0a1b2c'));
+        self::assertFalse(Gallery::validRef(CelebrityImage::IMMICH, '../albums'));
+        self::assertTrue(Gallery::validRef(CelebrityImage::DOWNLOADER, '0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b/0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5c'));
+        self::assertFalse(Gallery::validRef(CelebrityImage::DOWNLOADER, '../../x/y'));
+        self::assertFalse(Gallery::validRef(CelebrityImage::UPLOAD, 'anything'), 'les envois ne passent pas par la file');
+
+        self::assertSame('image/jpeg', CelebrityFiles::sniff("\xFF\xD8\xFF\xE0rest"));
+        self::assertSame('image/png', CelebrityFiles::sniff("\x89PNG\r\n\x1A\nrest"));
+        self::assertSame('image/webp', CelebrityFiles::sniff('RIFF1234WEBPVP8 '));
+        self::assertNull(CelebrityFiles::sniff('<svg xmlns="http://www.w3.org/2000/svg"/>'));
+        self::assertNull(CelebrityFiles::sniff('GIF89a'));
     }
 
     public function testPersonIsReducedAndValidated(): void

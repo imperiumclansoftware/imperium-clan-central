@@ -6,7 +6,9 @@ import { FormsModule } from '@angular/forms';
 import { UiAlert, UiButton, UiLoader, UiTab, UiTabs, UiTextField } from 'ic-angular-uikit';
 import { I18n, TmdbClient, TranslatePipe } from 'icc-sdk';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
-import { Celebrity, CelebritiesApi, DOMAIN } from './api';
+import { Celebrity, CelebritiesApi, DOMAIN, SheetsApi } from './api';
+import { NewSheetDialog } from './new-sheet-dialog';
+import { SheetsTab } from './sheets-tab';
 import { PersonCard } from './person-card';
 
 /** Liste d'une source paginée (populaires ou recherche) : pages chargées à la suite (« Charger plus »). */
@@ -18,16 +20,14 @@ interface Listing {
 
 const EMPTY: Listing = { items: [], page: 0, totalPages: 1 };
 
-/** Accueil du plugin : personnalités populaires, recherche, et célébrités suivies par le membre. */
+/** Accueil du plugin : fiches locales, découverte (populaires et recherche TMDB), célébrités suivies par le membre. */
 @Component({
   selector: 'celeb-people-page',
-  imports: [FormsModule, NgTemplateOutlet, TranslatePipe, UiAlert, UiButton, UiLoader, UiTab, UiTabs, UiTextField, PersonCard],
+  imports: [FormsModule, NgTemplateOutlet, TranslatePipe, UiAlert, UiButton, UiLoader, UiTab, UiTabs, UiTextField, PersonCard, SheetsTab, NewSheetDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="head">
       <h1>{{ 'Célébrités' | t }}</h1>
-      <ui-text-field class="search" [label]="'Rechercher une personnalité' | t" type="search" prefixIcon="lucide:search" clearable
-                     [ngModel]="query()" (ngModelChange)="search($event)" />
     </header>
 
     @if (status.value(); as s) {
@@ -41,20 +41,25 @@ const EMPTY: Listing = { items: [], page: 0, totalPages: 1 };
       <ui-alert tone="danger" dismissible (dismissed)="error.set(null)">{{ e }}</ui-alert>
     }
 
-    @if (searching()) {
-      <section [attr.aria-label]="'Résultats de la recherche' | t">
-        <ng-container *ngTemplateOutlet="grid; context: { $implicit: results().items }" />
-        @if (loading()) {
-          <ui-loader [label]="'Recherche…' | t" />
-        } @else if (results().items.length === 0) {
-          <p class="muted">{{ 'Aucune personnalité ne correspond à « {query} ».' | t: { query: query().trim() } }}</p>
-        } @else if (results().page < results().totalPages) {
-          <button uiButton variant="outline" (click)="more('search')">{{ 'Charger plus' | t }}</button>
-        }
-      </section>
-    } @else {
-      <ui-tabs [ariaLabel]="'Célébrités' | t" [(selectedIndex)]="tab">
-        <ui-tab [label]="'Populaires' | t" icon="lucide:star">
+    <ui-tabs [ariaLabel]="'Célébrités' | t" [(selectedIndex)]="tab">
+      <ui-tab [label]="sheetsLabel()" icon="lucide:users">
+        <celeb-sheets-tab [canEdit]="sheetStatus.value()?.canEdit ?? false" (create)="creating.set(true)" (total)="sheetTotal.set($event)" />
+      </ui-tab>
+      <ui-tab [label]="'Découvrir' | t" icon="lucide:search">
+        <ui-text-field class="search" [label]="'Rechercher une personnalité sur TMDB' | t" type="search" prefixIcon="lucide:search" clearable
+                       [ngModel]="query()" (ngModelChange)="search($event)" />
+        @if (searching()) {
+          <section [attr.aria-label]="'Résultats de la recherche' | t">
+            <ng-container *ngTemplateOutlet="grid; context: { $implicit: results().items }" />
+            @if (loading()) {
+              <ui-loader [label]="'Recherche…' | t" />
+            } @else if (results().items.length === 0) {
+              <p class="muted">{{ 'Aucune personnalité ne correspond à « {query} ».' | t: { query: query().trim() } }}</p>
+            } @else if (results().page < results().totalPages) {
+              <button uiButton variant="outline" (click)="more('search')">{{ 'Charger plus' | t }}</button>
+            }
+          </section>
+        } @else {
           <p class="muted">{{ 'Les personnalités les plus consultées sur TMDB en ce moment.' | t }}</p>
           <ng-container *ngTemplateOutlet="grid; context: { $implicit: popular().items }" />
           @if (loading()) {
@@ -62,19 +67,21 @@ const EMPTY: Listing = { items: [], page: 0, totalPages: 1 };
           } @else if (popular().page < popular().totalPages) {
             <button uiButton variant="outline" (click)="more('popular')">{{ 'Charger plus' | t }}</button>
           }
-        </ui-tab>
-        <ui-tab [label]="followsLabel()" icon="lucide:heart">
-          @if (follows.value(); as list) {
-            @if (list.length === 0) {
-              <p class="muted">{{ 'Vous ne suivez encore personne : utilisez le bouton « Suivre » d’une personnalité.' | t }}</p>
-            }
-            <ng-container *ngTemplateOutlet="grid; context: { $implicit: list }" />
-          } @else {
-            <ui-loader [label]="'Chargement…' | t" />
+        }
+      </ui-tab>
+      <ui-tab [label]="followsLabel()" icon="lucide:heart">
+        @if (follows.value(); as list) {
+          @if (list.length === 0) {
+            <p class="muted">{{ 'Vous ne suivez encore personne : utilisez le bouton « Suivre » d’une personnalité.' | t }}</p>
           }
-        </ui-tab>
-      </ui-tabs>
-    }
+          <ng-container *ngTemplateOutlet="grid; context: { $implicit: list }" />
+        } @else {
+          <ui-loader [label]="'Chargement…' | t" />
+        }
+      </ui-tab>
+    </ui-tabs>
+
+    <celeb-new-sheet-dialog [open]="creating()" [wikipedia]="sheetStatus.value()?.sources?.wikipedia ?? false" (closed)="creating.set(false)" />
 
     <ng-template #grid let-items>
       <ul class="grid">
@@ -91,7 +98,7 @@ const EMPTY: Listing = { items: [], page: 0, totalPages: 1 };
   styles: `
     .head { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; justify-content: space-between; margin-block-end: 1rem; }
     .head h1 { margin: 0; }
-    .search { flex: 0 1 24rem; }
+    .search { display: block; max-inline-size: 26rem; margin-block: 1rem; }
     .grid { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: 1.25rem 1rem; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
     .muted { color: var(--ui-color-text-muted); }
     .attribution { margin-block-start: 2rem; font-size: .75rem; color: var(--ui-color-text-muted); }
@@ -105,6 +112,14 @@ export class PeoplePage {
 
   protected readonly status = rxResource({ stream: () => this.tmdb.status() });
   protected readonly follows = rxResource({ stream: () => this.api.follows() });
+  private readonly sheets = inject(SheetsApi);
+  protected readonly sheetStatus = rxResource({ stream: () => this.sheets.status() });
+  protected readonly sheetTotal = signal<number | null>(null);
+  protected readonly creating = signal(false);
+  protected readonly sheetsLabel = computed(() => {
+    const count = this.sheetTotal();
+    return count ? this.t('Fiches ({count})', { count }) : this.t('Fiches');
+  });
 
   protected readonly tab = signal(0);
   protected readonly query = signal('');

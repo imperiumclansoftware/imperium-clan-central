@@ -89,6 +89,11 @@ class Kernel extends BaseKernel
 
         $registry = $this->getPluginRegistry();
         $container->parameters()->set('app.plugins_dir', $registry->pluginsDir());
+        $active = [];
+        foreach ($registry->active(CoreVersion::VERSION) as $entry) {
+            $active[$entry->id] = $entry->version;
+        }
+        $container->parameters()->set('app.plugins.active', $active);
 
         $mappings = [];
         $migrations = [];

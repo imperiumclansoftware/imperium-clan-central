@@ -15,6 +15,8 @@ use Composer\Semver\Semver;
  *    version qui satisfait la contrainte déclarée (les dépendances absentes sont installées depuis le market) ;
  *  - un plugin requis par un plugin activé ne peut être ni désactivé, ni mis à jour vers une version incompatible ;
  *  - un plugin requis par un plugin installé ne peut pas être désinstallé.
+ * Dépendances facultatives (ADR 0012) : jamais installées ni exigées ; mais un plugin facultatif activé (ou installé
+ * par la même opération) doit être dans une version acceptée par chaque plugin activé qui le déclare.
  */
 final readonly class PluginDependencies
 {
@@ -28,9 +30,25 @@ final readonly class PluginDependencies
      *
      * @param array<string, string>                 $dependencies identifiant → contrainte
      * @param array<string, array{version: string}> $planned      plugins installés par la même opération
+     * @param array<string, string>                 $optional     dépendances facultatives : identifiant → contrainte
      */
-    public function assertSatisfied(string $pluginName, array $dependencies, array $planned = []): void
+    public function assertSatisfied(string $pluginName, array $dependencies, array $planned = [], array $optional = []): void
     {
+        foreach ($optional as $id => $constraint) {
+            $version = $planned[$id]['version'] ?? null;
+            $name = $id;
+            if (null === $version) {
+                $dependency = $this->installed->findOneByPluginId($id);
+                if (null === $dependency || !$dependency->isEnabled()) {
+                    continue; // absent ou désactivé : le plugin s'en passe
+                }
+                $version = $dependency->getVersion();
+                $name = $dependency->getName();
+            }
+            if (!Semver::satisfies($version, $constraint)) {
+                throw new InvalidPluginException('{plugin} fonctionne avec {dependency} {constraint} ; la version {version} est activée : mettez {dependency} à jour ou désactivez-le.', ['plugin' => $pluginName, 'dependency' => $name, 'constraint' => $constraint, 'version' => $version]);
+            }
+        }
         foreach ($dependencies as $id => $constraint) {
             if (isset($planned[$id])) {
                 if (!Semver::satisfies($planned[$id]['version'], $constraint)) {
@@ -89,6 +107,21 @@ final readonly class PluginDependencies
             $constraint = $dependent->getDependencies()[$plugin->getPluginId()];
             if (!Semver::satisfies($version, $constraint)) {
                 throw new InvalidPluginException('{dependent} requiert {plugin} {constraint} : la version {version} n’est pas compatible.', ['dependent' => $dependent->getName(), 'plugin' => $plugin->getName(), 'constraint' => $constraint, 'version' => $version]);
+            }
+        }
+        $this->assertOptionalDependentsAccept($plugin->getPluginId(), $plugin->getName(), $version);
+    }
+
+    /**
+     * Installation, activation ou mise à jour de $pluginId en $version : chaque plugin activé qui le déclare en
+     * dépendance facultative doit accepter cette version (il l'utiliserait dès son activation).
+     */
+    public function assertOptionalDependentsAccept(string $pluginId, string $pluginName, string $version): void
+    {
+        foreach ($this->installed->findAllOrdered() as $dependent) {
+            $constraint = $dependent->getOptionalDependencies()[$pluginId] ?? null;
+            if (null !== $constraint && $dependent->isEnabled() && !Semver::satisfies($version, $constraint)) {
+                throw new InvalidPluginException('{dependent} fonctionne avec {plugin} {constraint} : la version {version} n’est pas compatible.', ['dependent' => $dependent->getName(), 'plugin' => $pluginName, 'constraint' => $constraint, 'version' => $version]);
             }
         }
     }

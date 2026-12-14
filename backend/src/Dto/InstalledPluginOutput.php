@@ -27,7 +27,7 @@ final readonly class InstalledPluginOutput
         public bool $hasSettings = false,
         /** Tous les réglages obligatoires sont renseignés. */
         public bool $settingsComplete = true,
-        /** @var list<array{id: string, name: string, constraint: string, installedVersion: ?string, satisfied: bool}> plugins requis */
+        /** @var list<array{id: string, name: string, constraint: string, installedVersion: ?string, satisfied: bool, optional: bool, active: bool}> plugins requis puis facultatifs */
         public array $dependencies = [],
         /** @var list<array{id: string, name: string, enabled: bool}> plugins installés qui requièrent celui-ci */
         public array $dependents = [],
@@ -52,6 +52,23 @@ final readonly class InstalledPluginOutput
                 'constraint' => $constraint,
                 'installedVersion' => $dependency?->getVersion(),
                 'satisfied' => null !== $dependency && $dependency->isEnabled() && Semver::satisfies($dependency->getVersion(), $constraint),
+                'optional' => false,
+                'active' => true,
+            ];
+        }
+        // Facultatifs (ADR 0012) : absents ou désactivés, ils ne posent pas de problème ; activés, ils doivent être compatibles.
+        foreach ($plugin->getOptionalDependencies() as $id => $constraint) {
+            $dependency = $all[$id] ?? null;
+            $enabled = null !== $dependency && $dependency->isEnabled();
+            $compatible = null !== $dependency && Semver::satisfies($dependency->getVersion(), $constraint);
+            $dependencies[] = [
+                'id' => $id,
+                'name' => null === $dependency ? $id : $name($dependency),
+                'constraint' => $constraint,
+                'installedVersion' => $dependency?->getVersion(),
+                'satisfied' => !$enabled || $compatible,
+                'optional' => true,
+                'active' => $enabled && $compatible,
             ];
         }
         $dependents = [];

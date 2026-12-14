@@ -136,10 +136,17 @@ const STATUS_LABELS: Record<PluginOperation['status'], string> = {
             @if (plugin.dependencies.length > 0 || plugin.dependents.length > 0) {
               <span class="deps">
                 @for (dep of plugin.dependencies; track dep.id) {
-                  <ui-badge [tone]="dep.satisfied ? 'neutral' : 'danger'" appearance="outline" pill
-                            [attr.title]="dep.satisfied ? null : dependencyProblem(dep)">
-                    {{ 'Requiert {name} {constraint}' | t: { name: dep.name, constraint: dep.constraint } }}
-                  </ui-badge>
+                  @if (dep.optional) {
+                    <ui-badge [tone]="!dep.satisfied ? 'danger' : dep.active ? 'success' : 'neutral'" appearance="outline" pill
+                              [attr.title]="optionalDependencyHint(dep) | t: { name: dep.name, constraint: dep.constraint, version: dep.installedVersion ?? '' }">
+                      {{ 'Fonctionne avec {name}' | t: { name: dep.name } }}
+                    </ui-badge>
+                  } @else {
+                    <ui-badge [tone]="dep.satisfied ? 'neutral' : 'danger'" appearance="outline" pill
+                              [attr.title]="dep.satisfied ? null : dependencyProblem(dep)">
+                      {{ 'Requiert {name} {constraint}' | t: { name: dep.name, constraint: dep.constraint } }}
+                    </ui-badge>
+                  }
                 }
                 @if (plugin.dependents.length > 0) {
                   <ui-badge tone="primary" appearance="outline" pill>{{ 'Requis par {names}' | t: { names: namesOf(plugin.dependents) } }}</ui-badge>
@@ -320,6 +327,16 @@ export class PluginsAdmin {
     if (entries.length === 0) return null;
     const names = new Map<string, string>([...this.catalog().map((c) => [c.id, c.name] as const), ...this.installed().map((p) => [p.id, p.name] as const)]);
     return entries.map(([id, constraint]) => `${names.get(id) ?? id} ${constraint}`).join(', ');
+  }
+
+  /** Info-bulle d'une dépendance facultative (texte source, traduit par le gabarit). */
+  protected optionalDependencyHint(dep: PluginDependency): string {
+    if (!dep.satisfied) {
+      return i18nKey('Facultatif : {name} {version} est activé mais ce plugin attend {constraint}.');
+    }
+    return dep.active
+      ? i18nKey('Facultatif : {name} est activé, ses fonctions sont disponibles.')
+      : i18nKey('Facultatif : installez et activez {name} {constraint} pour ajouter ses fonctions.');
   }
 
   protected dependencyProblem(dep: PluginDependency): string {

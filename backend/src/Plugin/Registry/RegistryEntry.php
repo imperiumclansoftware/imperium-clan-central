@@ -18,12 +18,14 @@ final readonly class RegistryEntry
         public ?string $bundle,
         /** @var array<string, string> plugins requis : identifiant → contrainte de version */
         public array $dependencies = [],
+        /** @var array<string, string> plugins facultatifs : chargés avant celui-ci s'ils sont actifs (cœur ≥ 0.1.8) */
+        public array $optionalDependencies = [],
     ) {
     }
 
     public static function fromManifest(PluginManifest $manifest): self
     {
-        return new self($manifest->id, $manifest->version, $manifest->coreConstraint, $manifest->backendNamespace, $manifest->backendBundle, $manifest->dependencies);
+        return new self($manifest->id, $manifest->version, $manifest->coreConstraint, $manifest->backendNamespace, $manifest->backendBundle, $manifest->dependencies, $manifest->optionalDependencies);
     }
 
     /** @param array<mixed> $data */
@@ -35,12 +37,13 @@ final readonly class RegistryEntry
         $namespace = $data['namespace'] ?? null;
         $bundle = $data['bundle'] ?? null;
         $dependencies = $data['dependencies'] ?? []; // absent des registres écrits avant le cœur 0.1.3
+        $optional = $data['optionalDependencies'] ?? []; // cœur 0.1.8
 
         if (!\is_string($id) || 1 !== preg_match(PluginManifest::ID_PATTERN, $id)
             || !\is_string($version) || 1 !== preg_match(PluginManifest::VERSION_PATTERN, $version)
             || !\is_string($core)
             || (null !== $namespace && !\is_string($namespace)) || (null !== $bundle && !\is_string($bundle))
-            || ((null === $namespace) !== (null === $bundle)) || !\is_array($dependencies)) {
+            || ((null === $namespace) !== (null === $bundle)) || !\is_array($dependencies) || !\is_array($optional)) {
             throw new InvalidPluginException('Entrée de registre invalide.');
         }
 
@@ -52,17 +55,21 @@ final readonly class RegistryEntry
             ]);
         }
         $dependencies = PluginManifest::parseDependencies($dependencies, $id);
+        $optional = PluginManifest::parseOptionalDependencies($optional, $id, $dependencies);
 
-        return new self($id, $version, $core, $namespace, $bundle, $dependencies);
+        return new self($id, $version, $core, $namespace, $bundle, $dependencies, $optional);
     }
 
-    /** @return array{id: string, version: string, core: string, namespace: ?string, bundle: ?string, dependencies?: array<string, string>} */
+    /** @return array{id: string, version: string, core: string, namespace: ?string, bundle: ?string, dependencies?: array<string, string>, optionalDependencies?: array<string, string>} */
     public function toArray(): array
     {
         $data = ['id' => $this->id, 'version' => $this->version, 'core' => $this->coreConstraint, 'namespace' => $this->namespace, 'bundle' => $this->bundle];
         // Clé omise sans dépendance : empreinte (répertoire de cache) inchangée pour les registres existants.
         if ([] !== $this->dependencies) {
             $data['dependencies'] = $this->dependencies;
+        }
+        if ([] !== $this->optionalDependencies) {
+            $data['optionalDependencies'] = $this->optionalDependencies;
         }
 
         return $data;

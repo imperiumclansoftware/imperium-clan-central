@@ -12,7 +12,7 @@ par une version incompatible.
 ## Décision
 
 - **Manifeste** (cœur 0.1.3) : `dependencies`, objet `{"editeur.nom": "contrainte"}` (contraintes Composer, ex.
-  `^1.2`), 10 plugins au plus, pas de dépendance à soi-même. Dépendances obligatoires uniquement (pas d'« optionnel »).
+  `^1.2`), 10 plugins au plus, pas de dépendance à soi-même. Dépendances obligatoires uniquement (dépendances facultatives : ADR 0012, cœur 0.1.8).
 - **Installation** : les plugins requis absents sont **installés automatiquement** depuis le market — pour chacun, la
   version publiée la plus récente qui satisfait la contrainte et le cœur, récursivement (cycles refusés) — dans la
   **même bascule du registre** que le plugin demandé (un seul préchauffage du cache, tout ou rien). Les manifestes

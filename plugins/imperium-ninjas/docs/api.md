@@ -22,3 +22,4 @@ configuré, 404 aucun résultat, 502 API Ninjas injoignable ou clé refusée.
 | `GET /convert?from=&to=&amount=` | conversion |
 | `GET /world-time?timezone=` (ou `lat`/`lon`, ou `city`) | heure locale |
 | `GET /public-holidays?country=FR&subdivision=` | jours fériés de l'année |
+| `GET /celebrities?name=` (1.1) | personnalités dont le nom correspond : fortune estimée, taille, métiers, nationalité, dates… (utilisé par Célébrités) |

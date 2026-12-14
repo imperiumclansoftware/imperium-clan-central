@@ -17,6 +17,9 @@ Le market de développement `tools/dev-market/` en est une implémentation minim
 - `core` : contrainte Composer sur la version du cœur (ex. `^0.1`).
 - `dependencies` : plugins requis, objet `{"editeur.nom": "contrainte Composer"}` (10 au plus), toujours un objet
   (`{}` sans dépendance). Facultatif pour les instances : absent = aucune dépendance.
+- `optionalDependencies` (manifeste du paquet, cœur ≥ 0.1.8) : même format, validé à la publication (10 au plus,
+  sans recouvrement avec `dependencies`) mais non exposé par l'API ; l'instance le lit dans le manifeste signé
+  (ADR 0012). Les plugins facultatifs n'ont pas à être publiés sur le même market.
 
 ## `GET /api/v1/plugins?q=&page=&limit=`
 
@@ -161,6 +164,7 @@ market (section « Publier depuis votre compte ou par l'API »).
   `PluginManifest`) et que `plugin.json` correspond à `id` / `version`.
 - Ne jamais republier un couple `id` + `version` avec un contenu différent.
 - Refuser une version dont un plugin requis (`dependencies`) n'a aucune version disponible qui satisfait la contrainte.
+- Valider `optionalDependencies` comme `dependencies`, sans exiger que ces plugins soient publiés.
 - Garder la clé privée de signature hors du serveur web (HSM, coffre ou machine de publication dédiée).
 - Revoir le code publié : un plugin installé s'exécute avec les droits de l'application (ADR 0003).
 - Modérer chaque contribution de traductions avant diffusion ; ne stocker que l'empreinte HMAC des jetons d'instance.

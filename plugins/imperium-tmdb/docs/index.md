@@ -33,6 +33,9 @@ Méthodes (JSON de TMDB décodé, dans la langue de la requête) :
 - `movies('popular'|'now_playing'|'upcoming'|'top_rated', $page)`, `tvShows('popular'|'airing_today'|'on_the_air'|'top_rated', $page)`
 - `movie($id)`, `tv($id)` (avec credits, videos, recommendations…), `season($tvId, $n)`, `episode($tvId, $n, $e)`
 - `popularPeople($page = 1)` (1.2.0) : personnalités populaires, avec `known_for`
+- `credits('movie'|'tv', $id)`, `images('movie'|'tv', $id)`, `videos('movie'|'tv', $id)` (1.3.0) : distribution et
+  équipe complètes (`aggregate_credits` pour une série), images (langue du membre, anglais, sans texte), vidéos ;
+  `TmdbImages::content($size, $file)` télécharge une image sans la mettre en cache
 - `person($id)` (avec combined_credits, external_ids et images), `genres('movie'|'tv')`, `configuration()`, `isConfigured()`
 
 Erreurs : `TmdbException` avec `$e->kind` : `NOT_CONFIGURED`, `UNAUTHORIZED`, `NOT_FOUND`, `RATE_LIMITED`, `UNAVAILABLE`.

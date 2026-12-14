@@ -12,7 +12,7 @@ import { Celebrity, DEPARTMENTS } from './api';
   template: `
     @let p = person();
     <article class="card">
-      <a class="link" [routerLink]="[p.id]">
+      <a class="link" [routerLink]="['/p/imperium.celebrities/tmdb', p.id]">
         @if (tmdb.imageUrl(p.profilePath, 'w185'); as src) {
           <img [src]="src" alt="" loading="lazy" width="185" height="278" />
         } @else {

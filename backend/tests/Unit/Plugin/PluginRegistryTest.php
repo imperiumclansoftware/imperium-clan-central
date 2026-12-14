@@ -70,11 +70,39 @@ final class PluginRegistryTest extends TestCase
         self::assertSame(['imperium.tmdb', 'imperium.stars', 'imperium.fans'], array_map(static fn (RegistryEntry $e): string => $e->id, $registry->active('0.1.0')));
     }
 
+    public function testOptionalDependenciesLoadFirstWhenPresentAndAreIgnoredWhenAbsent(): void
+    {
+        foreach (['imperium.tmdb/1.2.0', 'imperium.immich/1.0.0', 'imperium.celebs/2.0.0', 'imperium.alone/1.0.0', 'imperium.strict/1.0.0', 'imperium.ping/1.0.0', 'imperium.pong/1.0.0'] as $path) {
+            mkdir($this->dir.'/'.$path, 0o755, true);
+        }
+        PluginRegistry::write($this->dir, [
+            new RegistryEntry('imperium.celebs', '2.0.0', '^0.1', null, null, ['imperium.tmdb' => '^1.2'], ['imperium.immich' => '^1.0', 'imperium.absent' => '^1.0']),
+            new RegistryEntry('imperium.alone', '1.0.0', '^0.1', null, null, [], ['imperium.absent' => '^1.0']),
+            new RegistryEntry('imperium.strict', '1.0.0', '^0.1', null, null, [], ['imperium.immich' => '^2.0']), // version chargée incompatible
+            new RegistryEntry('imperium.ping', '1.0.0', '^0.1', null, null, [], ['imperium.pong' => '^1.0']), // cycle facultatif
+            new RegistryEntry('imperium.pong', '1.0.0', '^0.1', null, null, [], ['imperium.ping' => '^1.0']),
+            new RegistryEntry('imperium.immich', '1.0.0', '^0.1', null, null),
+            new RegistryEntry('imperium.tmdb', '1.2.0', '^0.1', null, null),
+        ]);
+
+        $registry = PluginRegistry::load($this->dir);
+        $active = array_map(static fn (RegistryEntry $e): string => $e->id, $registry->active('0.1.0'));
+
+        self::assertSame(['imperium.absent' => '^1.0', 'imperium.immich' => '^1.0'], array_values(array_filter($registry->entries(), static fn (RegistryEntry $e): bool => 'imperium.celebs' === $e->id))[0]->optionalDependencies, 'relues depuis le registre');
+        self::assertContains('imperium.alone', $active, 'dépendance facultative absente : chargé quand même');
+        self::assertNotContains('imperium.strict', $active, 'dépendance facultative chargée mais incompatible : non chargé');
+        self::assertContains('imperium.ping', $active, 'cycle de dépendances facultatives : les deux sont chargés');
+        self::assertContains('imperium.pong', $active);
+        self::assertLessThan(array_search('imperium.celebs', $active, true), array_search('imperium.immich', $active, true), 'facultatif chargé avant');
+        self::assertLessThan(array_search('imperium.celebs', $active, true), array_search('imperium.tmdb', $active, true));
+    }
+
     public function testRegistryWithoutDependenciesKeepsItsFingerprint(): void
     {
         $entry = new RegistryEntry('imperium.hello', '1.0.0', '^0.1', null, null);
 
         self::assertArrayNotHasKey('dependencies', $entry->toArray());
+        self::assertArrayNotHasKey('optionalDependencies', $entry->toArray());
         self::assertSame(['imperium.tmdb' => '^1.2'], RegistryEntry::fromArray([...$entry->toArray(), 'dependencies' => ['imperium.tmdb' => '^1.2']])->dependencies);
     }
 

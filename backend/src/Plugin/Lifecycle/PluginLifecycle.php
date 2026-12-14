@@ -156,7 +156,8 @@ final readonly class PluginLifecycle
                 $manifests[$pluginId] = $this->fetch($pluginId, $version);
             }
             foreach ($manifests as $manifest) {
-                $this->dependencies->assertSatisfied($manifest->name, $manifest->dependencies, $plan);
+                $this->dependencies->assertSatisfied($manifest->name, $manifest->dependencies, $plan, $manifest->optionalDependencies);
+                $this->dependencies->assertOptionalDependentsAccept($manifest->id, $manifest->name, $manifest->version);
             }
         } catch (\Throwable $e) {
             $this->discard($manifests);
@@ -215,7 +216,7 @@ final readonly class PluginLifecycle
         try {
             $manifest = $this->fetch($id, $version);
             if ($plugin->isEnabled()) {
-                $this->dependencies->assertSatisfied($manifest->name, $manifest->dependencies, $plan);
+                $this->dependencies->assertSatisfied($manifest->name, $manifest->dependencies, $plan, $manifest->optionalDependencies);
             }
         } catch (\Throwable $e) {
             $this->discard($added);
@@ -253,7 +254,8 @@ final readonly class PluginLifecycle
         }
         $manifest = PluginManifest::fromFile($this->versionDir($plugin->getPluginId(), $plugin->getVersion()).'/plugin.json');
         $this->assertCompatible($manifest->coreConstraint);
-        $this->dependencies->assertSatisfied($manifest->name, $manifest->dependencies);
+        $this->dependencies->assertSatisfied($manifest->name, $manifest->dependencies, [], $manifest->optionalDependencies);
+        $this->dependencies->assertOptionalDependentsAccept($manifest->id, $manifest->name, $manifest->version);
 
         $this->applier->apply([...$this->entriesExcept($plugin->getPluginId()), RegistryEntry::fromManifest($manifest)]);
         $plugin->setEnabled(true);

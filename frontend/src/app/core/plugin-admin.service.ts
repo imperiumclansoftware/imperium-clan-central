@@ -30,8 +30,12 @@ export interface PluginDependency {
   readonly name: string;
   readonly constraint: string;
   readonly installedVersion: string | null;
-  /** Installé, activé et dans une version compatible. */
+  /** Requis : installé, activé et compatible. Facultatif : absent, désactivé ou compatible. */
   readonly satisfied: boolean;
+  /** Dépendance facultative (ADR 0012) : jamais installée automatiquement. */
+  readonly optional: boolean;
+  /** Facultative : activée et compatible, donc utilisée. */
+  readonly active: boolean;
 }
 
 export interface CatalogPage {
