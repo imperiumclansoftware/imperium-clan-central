@@ -11,12 +11,14 @@ use App\Plugin\Settings\PluginSettingsReader;
 use App\Plugin\Storage\PluginStorage;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
+use Plugin\Imperium\Celebrities\Controller\SheetController;
 use Plugin\Imperium\Celebrities\Dto\CelebrityInput;
 use Plugin\Imperium\Celebrities\Entity\Celebrity;
 use Plugin\Imperium\Celebrities\Entity\CelebrityImage;
 use Plugin\Imperium\Celebrities\Message\ImportCelebrityImage;
 use Plugin\Imperium\Celebrities\Service\CelebrityCatalog;
 use Plugin\Imperium\Celebrities\Service\CelebrityFiles;
+use Plugin\Imperium\Celebrities\Service\CelebrityFolders;
 use Plugin\Imperium\Celebrities\Service\CelebrityImporter;
 use Plugin\Imperium\Celebrities\Service\Clean;
 use Plugin\Imperium\Celebrities\Service\Gallery;
@@ -130,7 +132,7 @@ final class CelebritiesTest extends TestCase
             new NullLogger(),
         );
         $dir = sys_get_temp_dir();
-        $gallery = new Gallery($this->createStub(EntityManagerInterface::class), $bus, new CelebrityFiles(new PluginStorage($dir, $dir)), new TmdbImages(new MockHttpClient(), new NullLogger(), $dir), new NullLogger(), $wikipedia);
+        $gallery = new Gallery($this->createStub(EntityManagerInterface::class), $bus, $files = new CelebrityFiles(new PluginStorage($dir, $dir)), new CelebrityFolders($this->createStub(EntityManagerInterface::class), $files), new TmdbImages(new MockHttpClient(), new NullLogger(), $dir), new NullLogger(), $wikipedia);
         $image = new CelebrityImage(new Celebrity('Cate Blanchett', null), CelebrityImage::WIKIMEDIA, 'Cate Blanchett.jpg', null);
 
         $gallery->process($image);
@@ -262,5 +264,32 @@ final class CelebritiesTest extends TestCase
         $limiter = new RateLimiterFactory(['id' => 'tmdb', 'policy' => 'token_bucket', 'limit' => 40, 'rate' => ['interval' => '1 second', 'amount' => 40]], new InMemoryStorage());
 
         return new Tmdb($client, $reader, new Translator(new TranslationProviders([]), new RequestStack()), new ArrayAdapter(), $limiter, new NullLogger());
+    }
+
+    public function testNextBirthdayForTheDashboardWidget(): void
+    {
+        $today = new \DateTimeImmutable('2026-12-14');
+        self::assertSame(['date' => '2026-12-14', 'age' => 30, 'days' => 0], SheetController::nextBirthday('1996-12-14', $today));
+        self::assertSame(['date' => '2027-01-03', 'age' => 31, 'days' => 20], SheetController::nextBirthday('1996-01-03', $today));
+        self::assertSame(['date' => '2027-02-28', 'age' => 31, 'days' => 76], SheetController::nextBirthday('1996-02-29', $today), 'Un 29 février est fêté le 28 les années non bissextiles.');
+        self::assertSame(['date' => '2028-02-29', 'age' => 32, 'days' => 77], SheetController::nextBirthday('1996-02-29', new \DateTimeImmutable('2027-12-14')));
+        self::assertNull(SheetController::nextBirthday('1996', $today), 'Date incomplète : pas d\'anniversaire.');
+        self::assertNull(SheetController::nextBirthday('1996-02-30', $today));
+        self::assertNull(SheetController::nextBirthday('2030-05-01', $today), 'Naissance dans le futur.');
+    }
+
+    public function testBirthdayInTheCurrentWeek(): void
+    {
+        $thursday = new \DateTimeImmutable('2026-12-17'); // semaine du lundi 14 au dimanche 20 décembre 2026
+        self::assertSame(['date' => '2026-12-14', 'age' => 30, 'days' => -3], SheetController::birthdayInWeek('1996-12-14', $thursday), 'Jour déjà passé de la semaine.');
+        self::assertSame(['date' => '2026-12-20', 'age' => 46, 'days' => 3], SheetController::birthdayInWeek('1980-12-20', $thursday));
+        self::assertNull(SheetController::birthdayInWeek('1980-12-21', $thursday), 'Lundi suivant : hors semaine.');
+        self::assertNull(SheetController::birthdayInWeek('1980-12', $thursday));
+        $wednesday = new \DateTimeImmutable('2026-12-30'); // semaine du 28 décembre 2026 au 3 janvier 2027
+        self::assertSame(['date' => '2027-01-02', 'age' => 37, 'days' => 3], SheetController::birthdayInWeek('1990-01-02', $wednesday), 'Semaine à cheval sur deux années.');
+        self::assertSame(['date' => '2026-12-28', 'age' => 36, 'days' => -2], SheetController::birthdayInWeek('1990-12-28', $wednesday));
+        self::assertSame(['date' => '2027-02-28', 'age' => 31, 'days' => 0], SheetController::birthdayInWeek('1996-02-29', new \DateTimeImmutable('2027-02-28')), '29 février fêté le 28.');
+        self::assertSame(['date' => '2028-02-29', 'age' => 32, 'days' => 0], SheetController::birthdayInWeek('1996-02-29', new \DateTimeImmutable('2028-02-29')));
+        self::assertSame(['date' => '2028-02-29', 'age' => 32, 'days' => -5], SheetController::birthdayInWeek('1996-02-29', new \DateTimeImmutable('2028-03-05')), 'Année bissextile : fêté le 29, pas le 28.');
     }
 }

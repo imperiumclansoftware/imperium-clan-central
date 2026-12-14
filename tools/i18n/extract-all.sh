@@ -15,3 +15,4 @@ x --domain imperium.ninjas --manifest plugins/imperium-ninjas/plugin.json --out 
 x --domain imperium.wikipedia --manifest plugins/imperium-wikipedia/plugin.json --out plugins/imperium-wikipedia/i18n plugins/imperium-wikipedia/backend/src
 x --domain imperium.immich --manifest plugins/imperium-immich/plugin.json --out plugins/imperium-immich/i18n plugins/imperium-immich/backend/src
 x --domain imperium.media --manifest plugins/imperium-media/plugin.json --out plugins/imperium-media/i18n plugins/imperium-media/backend/src frontend/projects/plugin-media/src
+x --domain imperium.files --manifest plugins/imperium-files/plugin.json --out plugins/imperium-files/i18n plugins/imperium-files/backend/src frontend/projects/plugin-files/src

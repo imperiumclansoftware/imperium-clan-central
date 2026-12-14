@@ -59,6 +59,15 @@ Voir [ADR 0011](../adr/0011-taches-de-fond-et-donnees-des-plugins.md). Exemple c
 - Fichiers : injectez `App\Plugin\Storage\PluginStorage` et écrivez sous `$storage->directory('{id}')` (persistant,
   hors de `public/`, effacé à la désinstallation). Servez-les par un contrôleur protégé par un Voter.
 
+## Publier des fichiers dans le gestionnaire (cœur ≥ 0.1.9)
+
+Voir [ADR 0013](../adr/0013-fichiers-des-plugins.md) et `plugins/imperium-files/docs/api.md`. Implémentez
+`App\Plugin\Sdk\Files\FileProvider` (balisé automatiquement) pour que vos fichiers apparaissent dans le plugin
+Fichiers : identifiants locaux opaques, droits vérifiés dans chaque méthode, `FileException` pour les refus.
+Rangez vos fichiers dans des dossiers lisibles (`FileNames::sanitize()` / `unique()`) et enregistrez les chemins
+relatifs au dossier de l'objet, pour qu'un renommage ne touche qu'un dossier. Exemples :
+`plugins/imperium-celebrities/backend/src/Files/`, `plugins/imperium-media/backend/src/Files/`.
+
 ## Dépendances entre plugins
 
 Un plugin qui utilise un autre plugin le déclare dans `plugin.json` (cœur ≥ 0.1.3, ADR 0010) :

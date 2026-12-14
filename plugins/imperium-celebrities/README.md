@@ -1,4 +1,4 @@
-# Célébrités (`imperium.celebrities`) — 2.1
+# Célébrités (`imperium.celebrities`) — 2.4
 
 Plugin de fonctionnalité : fiches locales de personnalités, avec galerie d'images et filmographie.
 
@@ -14,6 +14,14 @@ Plugin de fonctionnalité : fiches locales de personnalités, avec galerie d'ima
   de la fiche), ou envoi de fichiers (JPEG, PNG, WebP, 25 Mo au plus). Copie en tâche de fond ; choix du portrait.
 - **Fiche en onglets** (2.1) : Biographie, Galerie, Films, Séries TV. Les œuvres sont des cartes qui ouvrent la fiche
   du plugin Médias ; sans fiche, la carte la crée (droit `imperium.media.edit`) ou renvoie vers TMDB.
+- **Dossiers** (2.2, cœur ≥ 0.1.9, ADR 0013) : un dossier par fiche au nom de la personnalité, galerie rangée par
+  source (`<Nom>/Galerie/{Envoyées,Téléchargements,Immich,TMDB,Wikimedia}/`), renommé avec la fiche ; parcourable dans
+  le plugin **Fichiers** (`imperium.files`), où l'on peut envoyer dans « Envoyées » et supprimer. Les images
+  existantes sont rangées en tâche de fond.
+- **Widget « Célébrités »** (2.3) du tableau de bord : carrousel de portraits — dernières fiches ou prochains
+  anniversaires (date, âge atteint), défilement automatique au choix ; chaque portrait ouvre la fiche.
+- **Widget « Anniversaires de la semaine »** (2.4) : personnes en vie nées un jour de la semaine en cours (lundi →
+  dimanche), regroupées par jour avec l'âge atteint ; aujourd'hui mis en avant.
 - **Découvrir** (personnalités populaires et recherche TMDB) et **Suivies** (par membre) sont conservés.
 
 ## Dépendances

@@ -1,4 +1,4 @@
-# Médias (`imperium.media`) — 1.1
+# Médias (`imperium.media`) — 1.3
 
 Plugin de fonctionnalité : fiches locales de **films** et de **séries TV**.
 
@@ -7,6 +7,11 @@ Plugin de fonctionnalité : fiches locales de **films** et de **séries TV**.
 - Fiche en onglets (1.1) : **Médias** (affiches, images de fond et logos de TMDB copiés localement en tâche de fond,
   visionneuse, liste des vidéos YouTube / Vimeo), **Distribution** complète (rôles, épisodes) et **Équipe technique**
   complète, regroupée par département.
+- Dossiers (1.2, cœur ≥ 0.1.9, ADR 0013) : `{Films,Séries TV}/<Titre (année)>/` avec `Affiche`, `Fond`,
+  `Affiches/`, `Fonds/`, `Logos/`, renommé avec la fiche ; parcourable dans le plugin **Fichiers** (`imperium.files`),
+  où l'on peut supprimer des images. Les images existantes sont rangées en tâche de fond.
+- Widget « Médias » (1.3) du tableau de bord : carrousel d'affiches — dernières fiches, dernières sorties ou
+  mieux notées, films, séries ou les deux ; droit `imperium.media.view`.
 - Fiches modifiables : les champs changés sont verrouillés contre les actualisations ; « Revenir aux données de
   TMDB » les libère. Saisie manuelle pour une œuvre absente de TMDB.
 - Recherche dans les titres, onglets Films / Séries.

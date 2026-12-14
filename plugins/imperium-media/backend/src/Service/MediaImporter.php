@@ -32,6 +32,7 @@ final readonly class MediaImporter
         private MediaFiles $files,
         private EntityManagerInterface $em,
         private MediaGallery $gallery,
+        private MediaFolders $folders,
         private LoggerInterface $logger,
     ) {
     }
@@ -239,24 +240,27 @@ final readonly class MediaImporter
     /** @param array<mixed> $data */
     private function replaceImages(MediaItem $item, array $data): void
     {
-        $poster = $this->copy(self::path($data['poster_path'] ?? null), 'w500') ?? $item->getPoster();
-        $backdrop = $this->copy(self::path($data['backdrop_path'] ?? null), 'w1280') ?? $item->getBackdrop();
+        $folder = $this->folders->ensure($item); // suit aussi un changement de titre
+        $poster = $this->copy(self::path($data['poster_path'] ?? null), 'w500', $folder, MediaFiles::POSTER, $item->getPoster()) ?? $item->getPoster();
+        $backdrop = $this->copy(self::path($data['backdrop_path'] ?? null), 'w1280', $folder, MediaFiles::BACKDROP, $item->getBackdrop()) ?? $item->getBackdrop();
         foreach ([[$item->getPoster(), $poster], [$item->getBackdrop(), $backdrop]] as [$old, $new]) {
             if (null !== $old && $old !== $new) {
-                $this->files->remove($old);
+                $this->files->remove($folder, $old);
             }
         }
         $item->setImages($poster, $backdrop);
     }
 
     /** Image TMDB copiée dans le stockage du plugin ; null si absente ou injoignable (la fiche reste utilisable). */
-    private function copy(?string $path, string $size): ?string
+    private function copy(?string $path, string $size, string $folder, string $name, ?string $replace): ?string
     {
         if (null === $path) {
             return null;
         }
         try {
-            return $this->files->import($this->images->get($size, ltrim($path, '/'))['file']);
+            $content = (string) file_get_contents($this->images->get($size, ltrim($path, '/'))['file']);
+
+            return $this->files->store($content, $folder, '', $name, MediaFiles::isLegacy($replace) ? null : $replace);
         } catch (\Throwable $e) {
             $this->logger->warning('Médias : image TMDB non copiée.', ['path' => $path, 'error' => $e->getMessage()]);
 

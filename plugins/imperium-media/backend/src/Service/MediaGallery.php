@@ -28,6 +28,7 @@ final readonly class MediaGallery
         private MessageBusInterface $bus,
         private TmdbImages $images,
         private MediaFiles $files,
+        private MediaFolders $folders,
         private LoggerInterface $logger,
     ) {
     }
@@ -103,12 +104,25 @@ final readonly class MediaGallery
         return $images;
     }
 
-    /** Supprime toutes les images de la fiche (avant sa suppression). */
+    /** Supprime toutes les images de la fiche et son dossier (avant sa suppression). */
     public function removeAll(MediaItem $item): void
     {
         foreach ($this->of($item) as $image) {
             $this->delete($image);
         }
+        $this->files->remove($item->getFolder(), $item->getPoster()); // ancien format (images/)
+        $this->files->remove($item->getFolder(), $item->getBackdrop());
+        $this->files->removeFolder($item->getFolder());
+    }
+
+    /** Image retirée par un membre : fichiers supprimés, image gardée hors de la fiche (non recopiée ensuite). */
+    public function discard(MediaImage $image): void
+    {
+        $folder = $image->getItem()->getFolder();
+        $this->files->remove($folder, $image->getFile());
+        $this->files->remove($folder, $image->getThumb());
+        $image->discard();
+        $this->em->flush();
     }
 
     private function copy(MediaImage $image): void
@@ -118,11 +132,12 @@ final readonly class MediaGallery
         $full = $this->images->content($large, $file)['content'];
         $thumb = $this->images->content($small, $file)['content'];
         $size = @getimagesizefromstring($full);
-        $fullName = $this->files->store($full);
+        $folder = $this->folders->ensure($image->getItem());
+        $fullName = $this->files->store($full, $folder, MediaFiles::TYPE_FOLDERS[$image->getType()], pathinfo($file, \PATHINFO_FILENAME));
         try {
-            $thumbName = $this->files->store($thumb);
+            $thumbName = $this->files->storeThumb($thumb, $folder);
         } catch (\RuntimeException $e) {
-            $this->files->remove($fullName);
+            $this->files->remove($folder, $fullName);
 
             throw $e;
         }
@@ -131,8 +146,9 @@ final readonly class MediaGallery
 
     private function delete(MediaImage $image): void
     {
-        $this->files->remove($image->getFile());
-        $this->files->remove($image->getThumb());
+        $folder = $image->getItem()->getFolder();
+        $this->files->remove($folder, $image->getFile());
+        $this->files->remove($folder, $image->getThumb());
         $this->em->remove($image);
     }
 

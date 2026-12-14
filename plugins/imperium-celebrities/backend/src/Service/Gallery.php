@@ -38,6 +38,7 @@ final readonly class Gallery
         private EntityManagerInterface $em,
         private MessageBusInterface $bus,
         private CelebrityFiles $files,
+        private CelebrityFolders $folders,
         private TmdbImages $tmdbImages,
         private LoggerInterface $logger,
         private ?Wikipedia $wikipedia = null,
@@ -119,8 +120,8 @@ final readonly class Gallery
         $this->bus->dispatch(new ImportCelebrityImage($image->getId()->toRfc4122()));
     }
 
-    /** Image envoyée par le membre (contenu déjà vérifié en taille par l'appelant). */
-    public function upload(Celebrity $celebrity, string $content, User $user, ?string $caption): CelebrityImage
+    /** Image envoyée par le membre (contenu déjà vérifié en taille par l'appelant) ; `$fileName` : nom d'origine. */
+    public function upload(Celebrity $celebrity, string $content, User $user, ?string $caption, ?string $fileName = null): CelebrityImage
     {
         if (null === CelebrityFiles::sniff($content)) {
             throw new GalleryException(Translator::mark('Seules les images JPEG, PNG et WebP sont acceptées.'));
@@ -135,7 +136,7 @@ final readonly class Gallery
         $existing = $this->em->getRepository(CelebrityImage::class)->findOneBy(['celebrity' => $celebrity, 'source' => CelebrityImage::UPLOAD, 'sourceRef' => $sha]);
         $image = $existing ?? new CelebrityImage($celebrity, CelebrityImage::UPLOAD, $sha, $user);
         $image->setCaption($caption);
-        $this->save($image, $content, null);
+        $this->save($image, $content, null, $fileName);
         $this->em->persist($image);
         $this->em->flush();
 
@@ -190,8 +191,9 @@ final readonly class Gallery
         if (null !== $celebrity->getPortraitId() && $celebrity->getPortraitId()->equals($image->getId())) {
             $celebrity->setPortrait(null);
         }
-        $this->files->remove($image->getFile());
-        $this->files->remove($image->getThumb());
+        $folder = $celebrity->getFolder();
+        $this->files->remove($folder, $image->getFile());
+        $this->files->remove($folder, $image->getThumb());
         $this->em->remove($image);
         $this->em->flush();
     }
@@ -200,9 +202,10 @@ final readonly class Gallery
     public function removeAll(Celebrity $celebrity): void
     {
         foreach ($this->em->getRepository(CelebrityImage::class)->findBy(['celebrity' => $celebrity]) as $image) {
-            $this->files->remove($image->getFile());
-            $this->files->remove($image->getThumb());
+            $this->files->remove($celebrity->getFolder(), $image->getFile()); // anciens fichiers (images/)
+            $this->files->remove($celebrity->getFolder(), $image->getThumb());
         }
+        $this->files->removeFolder($celebrity->getFolder());
     }
 
     private function duplicate(Celebrity $celebrity, string $sha): ?CelebrityImage
@@ -210,24 +213,40 @@ final readonly class Gallery
         return $this->em->getRepository(CelebrityImage::class)->findOneBy(['celebrity' => $celebrity, 'sha256' => $sha, 'status' => CelebrityImage::READY]);
     }
 
-    private function save(CelebrityImage $image, string $content, ?string $thumb): void
+    private function save(CelebrityImage $image, string $content, ?string $thumb, ?string $fileName = null): void
     {
-        $stored = $this->files->store($content);
+        $celebrity = $image->getCelebrity();
+        $previous = $celebrity->getFolder();
+        $folder = $this->folders->ensure($celebrity);
+        $stored = $this->files->store($content, $folder, $image->getSource(), self::baseName($image, $fileName));
         $thumbName = null;
         if (null !== $thumb && null !== CelebrityFiles::sniff($thumb)) {
             try {
-                $thumbName = $this->files->store($thumb)['name'];
+                $thumbName = $this->files->storeThumb($thumb, $folder);
             } catch (\RuntimeException) {
                 $thumbName = null; // la vignette est facultative : l'image entière sera servie
             }
         }
-        $this->files->remove($image->getFile());
-        $this->files->remove($image->getThumb());
+        $this->files->remove($previous ?? $folder, $image->getFile());
+        $this->files->remove($previous ?? $folder, $image->getThumb());
         $image->ready($stored['name'], $thumbName, $stored['mime'], $stored['width'], $stored['height'], \strlen($content), hash('sha256', $content));
-        $celebrity = $image->getCelebrity();
         if (null === $celebrity->getPortraitId()) {
             $celebrity->setPortrait($image->getId());
         }
+    }
+
+    /** Nom lisible du fichier d'après sa source (extension ajoutée à l'enregistrement). */
+    public static function baseName(CelebrityImage $image, ?string $fileName = null): string
+    {
+        $ref = $image->getSourceRef();
+        $name = match ($image->getSource()) {
+            CelebrityImage::UPLOAD => null !== $fileName ? pathinfo($fileName, \PATHINFO_FILENAME) : $image->getCaption(),
+            CelebrityImage::TMDB => pathinfo($ref, \PATHINFO_FILENAME),
+            CelebrityImage::WIKIMEDIA => pathinfo((string) preg_replace('/^(File|Fichier):/i', '', $ref), \PATHINFO_FILENAME),
+            default => $image->getCaption() ?? ucfirst($image->getSource()).' '.substr(str_replace(['-', '/'], '', $ref), 0, 8),
+        };
+
+        return null === $name || '' === trim($name) ? 'Image' : $name;
     }
 
     /**

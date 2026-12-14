@@ -2,7 +2,18 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { rxResource, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { UiSelect, UiSelectOption, UiTextField, UiWidgetBack, UiWidgetFront, UiWidgetSettings, injectUiWidgetContext } from 'ic-angular-uikit';
+import {
+  UiCarousel,
+  UiCarouselSlide,
+  UiSelect,
+  UiSelectOption,
+  UiSwitch,
+  UiTextField,
+  UiWidgetBack,
+  UiWidgetFront,
+  UiWidgetSettings,
+  injectUiWidgetContext,
+} from 'ic-angular-uikit';
 import { I18n, TmdbClient, TmdbPage, TmdbResult, TranslatePipe, i18nKey, provideI18nDomain } from 'icc-sdk';
 import { EMPTY, catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 
@@ -10,6 +21,7 @@ import { EMPTY, catchError, debounceTime, distinctUntilChanged, of, switchMap } 
 interface TrendingConfig {
   media: 'all' | 'movie' | 'tv';
   window: 'day' | 'week';
+  autoplay: boolean;
 }
 
 const DOMAIN = 'imperium.tmdb';
@@ -24,12 +36,12 @@ const WINDOW_LABELS: Record<TrendingConfig['window'], string> = {
 };
 
 /**
- * Widget « Tendances TMDB » : affiches des films et séries du moment (recto), recherche rapide (verso).
+ * Widget « Tendances TMDB » : carrousel d'affiches des films et séries du moment (recto), recherche rapide (verso).
  * Données et images servies par l'instance (plugin de service imperium.tmdb) ; mention d'attribution TMDB.
  */
 @Component({
   selector: 'tmdb-trending-widget',
-  imports: [FormsModule, TranslatePipe, UiWidgetFront, UiWidgetBack, UiWidgetSettings, UiSelect, UiTextField],
+  imports: [FormsModule, TranslatePipe, UiCarousel, UiCarouselSlide, UiWidgetFront, UiWidgetBack, UiWidgetSettings, UiSelect, UiSwitch, UiTextField],
   providers: [provideI18nDomain(DOMAIN)],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -42,10 +54,11 @@ const WINDOW_LABELS: Record<TrendingConfig['window'], string> = {
             <p class="muted">{{ errorText(trending.error()) }}</p>
           } @else if (trending.value(); as page) {
             <p class="caption">{{ caption() }}</p>
-            <ul class="posters">
+            <ui-carousel class="carousel" [ariaLabel]="caption()" [slidesPerView]="20" [autoplay]="autoplay() ? 6000 : 0"
+                         [previousLabel]="'Précédent' | t" [nextLabel]="'Suivant' | t" [pauseLabel]="'Pause' | t" [playLabel]="'Lecture' | t">
               @for (item of page.results; track item.id) {
-                <li>
-                  <a [href]="tmdbUrl(item)" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'{title} sur TMDB (nouvel onglet)' | t: { title: titleOf(item) }">
+                <ui-carousel-slide [label]="titleOf(item)">
+                  <a class="card" [href]="tmdbUrl(item)" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'{title} sur TMDB (nouvel onglet)' | t: { title: titleOf(item) }">
                     @if (tmdb.imageUrl(item.poster_path, 'w185'); as src) {
                       <img [src]="src" alt="" loading="lazy" width="185" height="278" />
                     } @else {
@@ -54,9 +67,9 @@ const WINDOW_LABELS: Record<TrendingConfig['window'], string> = {
                     <span class="title">{{ titleOf(item) }}</span>
                     <span class="meta">{{ yearOf(item) }}@if (item.vote_average) { · ★ {{ i18n.number(item.vote_average, { maximumFractionDigits: 1 }) }} }</span>
                   </a>
-                </li>
+                </ui-carousel-slide>
               }
-            </ul>
+            </ui-carousel>
           } @else {
             <p class="muted">{{ 'Chargement…' | t }}</p>
           }
@@ -85,16 +98,17 @@ const WINDOW_LABELS: Record<TrendingConfig['window'], string> = {
       <div class="settings">
         <ui-select [label]="'Contenus' | t" [options]="mediaOptions()" [ngModel]="media()" (ngModelChange)="ctx.updateConfig({ media: $event })" />
         <ui-select [label]="'Période' | t" [options]="windowOptions()" [ngModel]="window()" (ngModelChange)="ctx.updateConfig({ window: $event })" />
+        <ui-switch [ngModel]="autoplay()" (ngModelChange)="ctx.updateConfig({ autoplay: $event })">{{ 'Défilement automatique' | t }}</ui-switch>
       </div>
     </ng-template>
   `,
   styles: `
     .widget { display: grid; grid-template-rows: auto 1fr auto; gap: .5rem; block-size: 100%; min-block-size: 0; }
     .caption { margin: 0; font-size: .85rem; color: var(--ui-color-text-muted); }
-    .posters { list-style: none; margin: 0; padding: 0 0 .25rem; display: grid; grid-auto-flow: column; grid-auto-columns: 7.5rem; gap: .75rem; overflow-x: auto; overscroll-behavior-inline: contain; }
-    .posters a { display: grid; gap: .2rem; color: inherit; text-decoration: none; }
-    .posters a:hover .title, .posters a:focus-visible .title { text-decoration: underline; }
-    .posters img, .noposter { inline-size: 100%; block-size: auto; aspect-ratio: 2 / 3; object-fit: cover; border-radius: .4rem; background: var(--ui-color-surface-muted, #222); }
+    .carousel { --ui-carousel-min-slide: 7.5rem; --ui-carousel-gap: .75rem; min-block-size: 0; }
+    .card { display: grid; gap: .2rem; color: inherit; text-decoration: none; }
+    .card:hover .title, .card:focus-visible .title { text-decoration: underline; }
+    .card img, .noposter { inline-size: 100%; block-size: auto; aspect-ratio: 2 / 3; object-fit: cover; border-radius: .4rem; background: var(--ui-color-surface-muted, #222); }
     .noposter { display: grid; place-items: center; font-size: 2rem; }
     .title { font-size: .85rem; font-weight: 600; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .meta { font-size: .75rem; color: var(--ui-color-text-muted); }
@@ -114,6 +128,7 @@ export class TmdbTrendingWidget {
   /** Réglages effectifs (valeurs par défaut tant que le membre n'a rien choisi). */
   protected readonly media = computed<TrendingConfig['media']>(() => this.ctx.config().media ?? 'all');
   protected readonly window = computed<TrendingConfig['window']>(() => this.ctx.config().window ?? 'week');
+  protected readonly autoplay = computed(() => this.ctx.config().autoplay ?? false);
 
   protected readonly status = rxResource({ stream: () => this.tmdb.status() });
   protected readonly trending = rxResource({

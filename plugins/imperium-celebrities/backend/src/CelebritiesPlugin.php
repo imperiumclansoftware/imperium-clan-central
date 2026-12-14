@@ -6,6 +6,7 @@ namespace Plugin\Imperium\Celebrities;
 
 use App\Plugin\Sdk\AbstractPlugin;
 use Plugin\Imperium\Celebrities\Message\ImportCelebrityImage;
+use Plugin\Imperium\Celebrities\Message\RelocateCelebrityFiles;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
@@ -20,7 +21,7 @@ final class CelebritiesPlugin extends AbstractPlugin
     public function prependExtension(ContainerConfigurator $container, ContainerBuilder $builder): void
     {
         $builder->prependExtensionConfig('framework', [
-            'messenger' => ['routing' => [ImportCelebrityImage::class => 'plugin_jobs']],
+            'messenger' => ['routing' => [ImportCelebrityImage::class => 'plugin_jobs', RelocateCelebrityFiles::class => 'plugin_jobs']],
             'rate_limiter' => [
                 'imperium_celebrities_user' => ['policy' => 'sliding_window', 'limit' => 120, 'interval' => '1 minute'],
             ],

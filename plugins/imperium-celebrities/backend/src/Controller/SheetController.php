@@ -13,7 +13,9 @@ use Plugin\Imperium\Celebrities\Dto\ImportInput;
 use Plugin\Imperium\Celebrities\Entity\Celebrity;
 use Plugin\Imperium\Celebrities\Entity\CelebrityCredit;
 use Plugin\Imperium\Celebrities\Entity\CelebrityImage;
+use Plugin\Imperium\Celebrities\Service\CelebrityFolders;
 use Plugin\Imperium\Celebrities\Service\CelebrityImporter;
+use Plugin\Imperium\Celebrities\Service\CelebrityLayout;
 use Plugin\Imperium\Celebrities\Service\Clean;
 use Plugin\Imperium\Celebrities\Service\Gallery;
 use Plugin\Imperium\Media\Api\MediaCatalog;
@@ -46,15 +48,26 @@ final class SheetController extends AbstractController
 
     public const string PLUGIN = 'imperium.celebrities';
     public const string PERMISSION_EDIT = 'imperium.celebrities.edit';
+    private const int WIDGET_SIZE = 20;
     private const int PAGE_SIZE = 48;
 
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly CelebrityImporter $importer,
         private readonly Gallery $gallery,
+        private readonly CelebrityFolders $folders,
+        private readonly CelebrityLayout $layout,
         #[Autowire(service: 'limiter.imperium_celebrities_user')] private readonly RateLimiterFactoryInterface $limiter,
         private readonly ?MediaCatalog $media = null,
     ) {
+    }
+
+    /** Le dossier des images suit le nom de la fiche (s'il existe déjà). */
+    private function followName(Celebrity $celebrity): void
+    {
+        if (null !== $celebrity->getFolder()) {
+            $this->folders->ensure($celebrity);
+        }
     }
 
     protected function translationDomain(): string
@@ -83,6 +96,7 @@ final class SheetController extends AbstractController
     #[Route('', name: 'list', methods: ['GET'])]
     public function list(#[MapQueryParameter] string $q = '', #[MapQueryParameter] int $page = 1): JsonResponse
     {
+        $this->layout->schedule();
         $page = max(1, min($page, 1000));
         $qb = $this->em->getRepository(Celebrity::class)->createQueryBuilder('c');
         $q = mb_strtolower(trim(mb_substr($q, 0, 100)));
@@ -100,6 +114,154 @@ final class SheetController extends AbstractController
             'page' => $page,
             'pages' => max(1, (int) ceil($total / self::PAGE_SIZE)),
         ]);
+    }
+
+    /**
+     * Widget « Célébrités » du tableau de bord (20 fiches) : ?mode=recent (dernières fiches créées) ou birthdays
+     * (prochains anniversaires des personnes en vie, avec la date, l'âge atteint et le nombre de jours restants).
+     */
+    #[Route('/widget', name: 'widget', methods: ['GET'])]
+    public function widget(#[MapQueryParameter] string $mode = 'recent'): JsonResponse
+    {
+        if ('birthdays' === $mode) {
+            return $this->json(['items' => $this->birthdays()]);
+        }
+        if ('recent' !== $mode) {
+            return $this->error('Requête invalide.', Response::HTTP_BAD_REQUEST);
+        }
+        /** @var list<Celebrity> $items */
+        $items = $this->em->getRepository(Celebrity::class)->createQueryBuilder('c')
+            ->orderBy('c.createdAt', 'DESC')->addOrderBy('c.id', 'DESC')
+            ->setMaxResults(self::WIDGET_SIZE)->getQuery()->getResult();
+
+        return $this->json(['items' => array_map(fn (Celebrity $c): array => $this->summary($c), $items)]);
+    }
+
+    /**
+     * Widget « Anniversaires de la semaine » : personnes en vie nées un jour de la semaine en cours (lundi → dimanche),
+     * triées par jour puis par nom, 100 au plus. `birthday.days` est négatif pour un jour déjà passé.
+     */
+    #[Route('/widget/week', name: 'widget_week', methods: ['GET'])]
+    public function widgetWeek(): JsonResponse
+    {
+        $today = new \DateTimeImmutable('today');
+        /** @var list<array{id: Uuid, birthDate: string}> $rows */
+        $rows = $this->em->createQueryBuilder()->select('c.id', 'c.birthDate')->from(Celebrity::class, 'c')
+            ->where('c.birthDate IS NOT NULL')->andWhere('c.deathDate IS NULL')
+            ->setMaxResults(5000)->getQuery()->getArrayResult();
+        $week = [];
+        foreach ($rows as $row) {
+            $birthday = self::birthdayInWeek($row['birthDate'], $today);
+            if (null !== $birthday) {
+                $week[$row['id']->toRfc4122()] = $birthday;
+            }
+        }
+        $celebrities = [];
+        if ([] !== $week) {
+            foreach ($this->em->getRepository(Celebrity::class)->findBy(['id' => array_map(static fn (string $id): Uuid => Uuid::fromString($id), array_keys($week))]) as $c) {
+                $celebrities[$c->getId()->toRfc4122()] = $c;
+            }
+        }
+        $found = [];
+        foreach ($week as $id => $birthday) {
+            if (isset($celebrities[$id])) {
+                $found[] = [$celebrities[$id], $birthday];
+            }
+        }
+        usort($found, static fn (array $a, array $b): int => [$a[1]['date'], $a[0]->getSortName()] <=> [$b[1]['date'], $b[0]->getSortName()]);
+        $items = array_map(fn (array $f): array => [...$this->summary($f[0]), 'birthday' => $f[1]], \array_slice($found, 0, 100));
+        $monday = $today->modify('monday this week');
+
+        return $this->json([
+            'from' => $monday->format('Y-m-d'),
+            'to' => $monday->modify('+6 days')->format('Y-m-d'),
+            'today' => $today->format('Y-m-d'),
+            'items' => $items,
+        ]);
+    }
+
+    /**
+     * Anniversaire tombant dans la semaine (lundi → dimanche) de $today, ou null. Une semaine à cheval sur deux années
+     * est gérée jour par jour ; un 29 février est fêté le 28 les années non bissextiles.
+     *
+     * @return array{date: string, age: int, days: int}|null
+     */
+    public static function birthdayInWeek(string $birthDate, \DateTimeImmutable $today): ?array
+    {
+        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $birthDate, $m) || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+            return null;
+        }
+        [$year, $month, $day] = [(int) $m[1], (int) $m[2], (int) $m[3]];
+        $monday = $today->modify('monday this week');
+        for ($i = 0; $i < 7; ++$i) {
+            $date = $monday->modify('+'.$i.' days');
+            $y = (int) $date->format('Y');
+            $celebrated = checkdate($month, $day, $y) ? [$month, $day] : [$month, $day - 1];
+            if ([(int) $date->format('n'), (int) $date->format('j')] === $celebrated && $y - $year >= 0) {
+                return ['date' => $date->format('Y-m-d'), 'age' => $y - $year, 'days' => (int) $today->diff($date)->format('%r%a')];
+            }
+        }
+
+        return null;
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function birthdays(): array
+    {
+        $today = new \DateTimeImmutable('today');
+        /** @var list<array{id: Uuid, birthDate: string}> $rows */
+        $rows = $this->em->createQueryBuilder()->select('c.id', 'c.birthDate')->from(Celebrity::class, 'c')
+            ->where('c.birthDate IS NOT NULL')->andWhere('c.deathDate IS NULL')
+            ->setMaxResults(5000)->getQuery()->getArrayResult();
+        $next = [];
+        foreach ($rows as $row) {
+            $birthday = self::nextBirthday($row['birthDate'], $today);
+            if (null !== $birthday) {
+                $next[$row['id']->toRfc4122()] = $birthday;
+            }
+        }
+        uasort($next, static fn (array $a, array $b): int => [$a['days'], $a['date']] <=> [$b['days'], $b['date']]);
+        $next = \array_slice($next, 0, self::WIDGET_SIZE, true);
+        if ([] === $next) {
+            return [];
+        }
+        $celebrities = [];
+        foreach ($this->em->getRepository(Celebrity::class)->findBy(['id' => array_map(static fn (string $id): Uuid => Uuid::fromString($id), array_keys($next))]) as $c) {
+            $celebrities[$c->getId()->toRfc4122()] = $c;
+        }
+        $items = [];
+        foreach ($next as $id => $birthday) {
+            if (isset($celebrities[$id])) {
+                $items[] = [...$this->summary($celebrities[$id]), 'birthday' => $birthday];
+            }
+        }
+
+        return $items;
+    }
+
+    /**
+     * Prochain anniversaire d'une date de naissance complète (AAAA-MM-JJ) ; un 29 février est fêté le 28 les années
+     * non bissextiles.
+     *
+     * @return array{date: string, age: int, days: int}|null
+     */
+    public static function nextBirthday(string $birthDate, \DateTimeImmutable $today): ?array
+    {
+        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $birthDate, $m) || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+            return null;
+        }
+        [$year, $month, $day] = [(int) $m[1], (int) $m[2], (int) $m[3]];
+        $on = static fn (int $y): \DateTimeImmutable => $today->setDate($y, $month, checkdate($month, $day, $y) ? $day : $day - 1);
+        $date = $on((int) $today->format('Y'));
+        if ($date < $today) {
+            $date = $on((int) $today->format('Y') + 1);
+        }
+        $age = (int) $date->format('Y') - $year;
+        if ($age < 0) {
+            return null;
+        }
+
+        return ['date' => $date->format('Y-m-d'), 'age' => $age, 'days' => (int) $today->diff($date)->days];
     }
 
     /** Fiches existantes pour des personnes TMDB : ?ids=287,1245 → {"287": {id, name, url}} (distributions de Médias). */
@@ -179,6 +341,7 @@ final class SheetController extends AbstractController
         }
         $celebrity->edit($input->values());
         $celebrity->setIdentifiers($input->tmdbId, $input->wikidataId, $input->imdbId);
+        $this->followName($celebrity);
         $this->em->flush();
 
         return $this->json($this->detail($celebrity));
@@ -200,6 +363,8 @@ final class SheetController extends AbstractController
             $celebrity->unlock(Celebrity::EDITABLE);
         }
         $this->importer->refresh($celebrity, $user);
+        $this->followName($celebrity);
+        $this->em->flush();
 
         return $this->json($this->detail($celebrity));
     }

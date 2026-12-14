@@ -30,6 +30,8 @@ class MediaImage
     public const string PENDING = 'pending';
     public const string READY = 'ready';
     public const string FAILED = 'failed';
+    /** Supprimée par un membre : conservée sans fichier pour ne pas être recopiée à l'actualisation suivante. */
+    public const string REMOVED = 'removed';
 
     #[ORM\Id]
     #[ORM\Column(type: UuidType::NAME, unique: true)]
@@ -38,10 +40,11 @@ class MediaImage
     #[ORM\Column(length: 10)]
     private string $status = self::PENDING;
 
-    #[ORM\Column(length: 64, nullable: true)]
+    /** Chemins relatifs au dossier de l'œuvre (« Affiches/abc.jpg », « .vignettes/{uuid}.jpg ») ; ancien format : nom seul. */
+    #[ORM\Column(length: 400, nullable: true)]
     private ?string $file = null;
 
-    #[ORM\Column(length: 64, nullable: true)]
+    #[ORM\Column(length: 400, nullable: true)]
     private ?string $thumb = null;
 
     #[ORM\Column(nullable: true)]
@@ -86,6 +89,21 @@ class MediaImage
     public function fail(): void
     {
         $this->status = self::FAILED;
+    }
+
+    /** Retirée par un membre : fichiers supprimés par l'appelant. */
+    public function discard(): void
+    {
+        $this->status = self::REMOVED;
+        $this->file = null;
+        $this->thumb = null;
+    }
+
+    /** Fichiers déplacés (réorganisation du stockage). */
+    public function relocate(?string $file, ?string $thumb): void
+    {
+        $this->file = $file;
+        $this->thumb = $thumb;
     }
 
     public function setPosition(int $position): void

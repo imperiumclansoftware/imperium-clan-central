@@ -9,6 +9,8 @@ Routes sous `/api/ext/imperium.celebrities`, réservées aux membres connectés,
 | --- | --- |
 | `GET /celebrities/status` | `{canEdit, sources: {tmdb, wikipedia, ninjas}, gallery: {wikimedia, immich, downloader}, media, mediaEdit}` |
 | `GET /celebrities?q=&page=` | `{items: [{id, name, portraitUrl, department, occupations, birthDate, deathDate, tmdbId, url}], total, page, pages}` (48 par page) |
+| `GET /celebrities/widget?mode=recent\|birthdays` | widget (2.3) : `{items: [fiche résumée + birthday: {date, age, days}]}`, 20 fiches ; anniversaires des personnes en vie, date de naissance complète |
+| `GET /celebrities/widget/week` | widget (2.4) : `{from, to, today, items: [fiche résumée + birthday: {date, age, days}]}` — semaine en cours (lundi → dimanche), `days` négatif pour un jour passé, 100 fiches au plus |
 | `GET /celebrities/by-tmdb?ids=287,1245` | `{"287": {id, name, url}}` : fiches des personnes TMDB (200 identifiants au plus) |
 | `GET /celebrities/{id}` | fiche complète : identité, `biography` + `biographySource`, `socials`, identifiants (`tmdbId`, `wikidataId`, `imdbId`), `lockedFields`, `sources` (état par source), `imageCount`… |
 | `POST /celebrities/import` | `{tmdbId}` ou `{wikidataId}` → 201 (créée) ou 200 (existante) |

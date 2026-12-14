@@ -30,6 +30,11 @@ de la fiche sans les toucher. « Revenir aux données de TMDB » déverrouille t
 Si le plugin Célébrités est actif, chaque membre de la distribution ou de l'équipe qui a une fiche de célébrité y
 renvoie ; les autres ouvrent la page TMDB de la personne dans Célébrités.
 
+## Widget du tableau de bord
+
+Le widget **Médias** (« Personnaliser » sur l'accueil) affiche un carrousel d'affiches : dernières fiches,
+dernières sorties ou mieux notées, pour les films, les séries ou les deux.
+
 ## Droits
 
 - **Lecteur Médias** (`imperium.media.view`) : consulter les fiches.

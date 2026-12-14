@@ -2,11 +2,11 @@
     "schema": 1,
     "id": "imperium.media",
     "name": "Médias",
-    "version": "1.1.0",
+    "version": "1.3.0",
     "type": "feature",
     "description": "Fiches locales de films et de séries TV : import depuis TMDB (synopsis, affiche, genres, saisons, réalisation, distribution), modification, recherche. Les fiches de célébrités y sont rattachées.",
     "vendor": "Imperium Clan Software",
-    "core": "^0.1.8",
+    "core": "^0.1.9",
     "dependencies": {
         "imperium.tmdb": "^1.3"
     },
@@ -54,6 +54,23 @@
                 "path": "",
                 "icon": "clapperboard",
                 "permission": "view"
+            }
+        ],
+        "widgetsModule": "./widgets",
+        "widgets": [
+            {
+                "code": "latest",
+                "title": "Médias",
+                "description": "Carrousel d’affiches des fiches films et séries : dernières ajoutées, dernières sorties ou mieux notées (au choix pour chaque widget).",
+                "icon": "clapperboard",
+                "permission": "view",
+                "defaultSize": {
+                    "w": 6,
+                    "h": 4
+                },
+                "minW": 3,
+                "minH": 3,
+                "maxInstances": 4
             }
         ]
     }

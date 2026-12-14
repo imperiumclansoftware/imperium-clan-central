@@ -9,6 +9,7 @@ actualisation comptent pour 10). Lecture : `imperium.media.view` ; écriture : `
 | --- | --- |
 | `GET /status` | `{tmdbConfigured, canEdit}` |
 | `GET /items?kind=movie\|tv&q=&page=` | `{items: [{id, kind, title, year, originalTitle, tmdbId, posterUrl, url, genres, vote}], total, page, pages}` (tri par titre) |
+| `GET /widget?kind=all\|movie\|tv&order=added\|release\|vote` | widget (1.3) : `{items: [résumé + vote, releaseDate]}`, 20 fiches (sorties : jusqu'à aujourd'hui) |
 | `GET /items/{id}` | fiche complète : champs ci-dessous + `lockedFields`, `posterUrl`, `backdropUrl`, dates de synchronisation |
 | `GET /lookup?works=movie:603,tv:1399` | `{"movie:603": {id, kind, title, year, originalTitle, tmdbId, posterUrl, url}}` : fiches existantes (200 œuvres au plus) |
 | `POST /items/import` | `{kind, tmdbId}` → 201 (créée) ou 200 (existante) |

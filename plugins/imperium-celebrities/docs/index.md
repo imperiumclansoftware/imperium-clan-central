@@ -50,6 +50,13 @@ La fiche se lit en onglets : **Biographie**, **Galerie**, **Films** et **Séries
 **Médias** est actif, une carte ouvre la fiche Médias de l'œuvre (images, distribution, équipe technique) ; si
 cette fiche n'existe pas encore, le clic la crée (droit `imperium.media.edit`), sinon la carte renvoie vers TMDB.
 
+## Widget du tableau de bord
+
+Ajoutez le widget **Célébrités** depuis « Personnaliser » sur l'accueil : carrousel des dernières fiches ou des
+prochains anniversaires (réglage de chaque widget, avec défilement automatique facultatif). Le widget
+**Anniversaires de la semaine** liste, jour par jour du lundi au dimanche, les personnalités qui fêtent leur
+anniversaire cette semaine (date de naissance complète, personnes en vie).
+
 ## Droits
 
 - Lecture des fiches, galeries, filmographies : tout membre connecté.

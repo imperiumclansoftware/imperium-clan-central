@@ -20,6 +20,7 @@ use Symfony\Component\Uid\Uuid;
 #[ORM\Index(name: 'plugin_imperium_celebrities_celebrity_created_by', columns: ['created_by_id'])]
 #[ORM\UniqueConstraint(name: 'plugin_imperium_celebrities_celebrity_tmdb', columns: ['tmdb_id'])]
 #[ORM\UniqueConstraint(name: 'plugin_imperium_celebrities_celebrity_wikidata', columns: ['wikidata_id'])]
+#[ORM\UniqueConstraint(name: 'plugin_imperium_celebrities_celebrity_folder', columns: ['folder'])]
 class Celebrity
 {
     /** Champs modifiables (et verrouillables). */
@@ -103,6 +104,10 @@ class Celebrity
     #[ORM\Column(length: 250, nullable: true)]
     private ?string $commonsCategory = null;
 
+    /** Dossier de la fiche dans le stockage du plugin (« Marion Cotillard »), lisible sur le disque ; suit le nom. */
+    #[ORM\Column(length: 120, nullable: true)]
+    private ?string $folder = null;
+
     /** Image de la galerie utilisée comme portrait (pas de clé étrangère : référence circulaire évitée). */
     #[ORM\Column(type: UuidType::NAME, nullable: true)]
     private ?Uuid $portraitId = null;
@@ -138,6 +143,16 @@ class Celebrity
         $this->createdBy = $createdBy;
         $this->createdAt = new \DateTimeImmutable();
         $this->updatedAt = $this->createdAt;
+    }
+
+    public function getFolder(): ?string
+    {
+        return $this->folder;
+    }
+
+    public function setFolder(?string $folder): void
+    {
+        $this->folder = $folder;
     }
 
     public static function sortKey(string $name): string

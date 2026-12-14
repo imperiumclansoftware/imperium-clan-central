@@ -32,6 +32,6 @@ final class CorePages
     public const array ICONS = [
         'house', 'user', 'users', 'settings', 'sliders-horizontal', 'mail', 'shield-check', 'panels-top-left', 'blocks', 'puzzle',
         'calendar', 'message-circle', 'newspaper', 'trophy', 'gamepad-2', 'swords', 'crown', 'star', 'heart', 'book-open',
-        'link', 'external-link', 'info', 'circle-help', 'bell', 'image', 'music', 'video', 'map', 'flag', 'scroll-text', 'languages', 'globe', 'share-2', 'download',
+        'link', 'external-link', 'info', 'circle-help', 'bell', 'image', 'music', 'video', 'map', 'flag', 'scroll-text', 'languages', 'globe', 'share-2', 'download', 'folder-open',
     ];
 }

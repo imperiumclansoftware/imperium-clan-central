@@ -11,6 +11,8 @@ export default withNativeFederation({
   exposes: {
     // Module chargé par Imperium Clan Central : exporte `routes`, montées sous /p/imperium.media.
     './routes': './projects/plugin-media/src/app/routes.ts',
+    // Widgets du tableau de bord de l'accueil (frontend.widgetsModule de plugin.json).
+    './widgets': './projects/plugin-media/src/app/widgets.ts',
   },
 
   //shareScope: autoShareScope({level: 'minor'}),

@@ -6,6 +6,7 @@ namespace Plugin\Imperium\Media;
 
 use App\Plugin\Sdk\AbstractPlugin;
 use Plugin\Imperium\Media\Message\CopyMediaImages;
+use Plugin\Imperium\Media\Message\RelocateMediaFiles;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
@@ -19,7 +20,7 @@ final class MediaPlugin extends AbstractPlugin
     {
         $builder->prependExtensionConfig('framework', [
             // Copie des images TMDB : file des tâches de fond des plugins (cœur ≥ 0.1.4).
-            'messenger' => ['routing' => [CopyMediaImages::class => 'plugin_jobs']],
+            'messenger' => ['routing' => [CopyMediaImages::class => 'plugin_jobs', RelocateMediaFiles::class => 'plugin_jobs']],
             'rate_limiter' => [
                 'imperium_media_user' => ['policy' => 'sliding_window', 'limit' => 240, 'interval' => '1 minute'],
             ],

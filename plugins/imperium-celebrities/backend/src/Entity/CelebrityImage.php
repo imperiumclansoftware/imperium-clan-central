@@ -53,10 +53,12 @@ class CelebrityImage
     #[ORM\Column(length: 500, nullable: true)]
     private ?string $caption = null;
 
-    #[ORM\Column(length: 60, nullable: true)]
+    /** Chemin relatif au dossier de la fiche (« Galerie/TMDB/abc.jpg ») ; ancien format : nom seul dans images/. */
+    #[ORM\Column(length: 400, nullable: true)]
     private ?string $file = null;
 
-    #[ORM\Column(length: 60, nullable: true)]
+    /** Vignette, relative au dossier de la fiche (« .vignettes/{uuid}.jpg ») ; ancien format : nom seul. */
+    #[ORM\Column(length: 400, nullable: true)]
     private ?string $thumb = null;
 
     #[ORM\Column(length: 20, nullable: true)]
@@ -125,6 +127,13 @@ class CelebrityImage
         $this->size = $size;
         $this->sha256 = $sha256;
         $this->error = null;
+    }
+
+    /** Fichiers déplacés (réorganisation du stockage). */
+    public function relocate(?string $file, ?string $thumb): void
+    {
+        $this->file = $file;
+        $this->thumb = $thumb;
     }
 
     public function fail(string $error): void

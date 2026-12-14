@@ -131,7 +131,7 @@ final class GalleryController extends AbstractController
         }
         $content = (string) file_get_contents($file->getPathname());
         try {
-            $image = $this->gallery->upload($celebrity, $content, $user, Clean::text($request->request->get('caption'), 500));
+            $image = $this->gallery->upload($celebrity, $content, $user, Clean::text($request->request->get('caption'), 500), $file->getClientOriginalName());
         } catch (GalleryException $e) {
             return $this->error($e->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY);
         } catch (\RuntimeException) {
@@ -198,7 +198,7 @@ final class GalleryController extends AbstractController
     public function serve(string $id, string $variant, #[MapQueryParameter] bool $download = false): Response
     {
         $image = $this->find($id);
-        $file = $this->files->find('thumb' === $variant ? ($image->getThumb() ?? $image->getFile()) : $image->getFile());
+        $file = $this->files->find($image->getCelebrity()->getFolder(), 'thumb' === $variant ? ($image->getThumb() ?? $image->getFile()) : $image->getFile());
         if (null === $file) {
             return $this->error('Image introuvable.', Response::HTTP_NOT_FOUND);
         }

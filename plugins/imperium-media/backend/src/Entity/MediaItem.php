@@ -17,6 +17,7 @@ use Symfony\Component\Uid\Uuid;
 #[ORM\Entity]
 #[ORM\Table(name: 'plugin_imperium_media_item')]
 #[ORM\UniqueConstraint(name: 'plugin_imperium_media_item_tmdb', columns: ['kind', 'tmdb_id'])]
+#[ORM\UniqueConstraint(name: 'plugin_imperium_media_item_folder', columns: ['folder'])]
 #[ORM\Index(name: 'plugin_imperium_media_item_title', columns: ['kind', 'sort_title'])]
 class MediaItem
 {
@@ -96,12 +97,16 @@ class MediaItem
     #[ORM\Column(nullable: true)]
     private ?float $vote = null;
 
-    /** Fichiers d'images dans le stockage du plugin (nom UUID + extension). */
-    #[ORM\Column(length: 64, nullable: true)]
+    /** Affiche et fond, relatifs au dossier de l'œuvre (« Affiche.jpg ») ; ancien format : nom UUID dans images/. */
+    #[ORM\Column(length: 400, nullable: true)]
     private ?string $poster = null;
 
-    #[ORM\Column(length: 64, nullable: true)]
+    #[ORM\Column(length: 400, nullable: true)]
     private ?string $backdrop = null;
+
+    /** Dossier de l'œuvre dans le stockage du plugin (« Films/Inception (2010) »), lisible ; suit le titre. */
+    #[ORM\Column(length: 200, nullable: true)]
+    private ?string $folder = null;
 
     /** @var list<string> champs modifiés à la main, conservés lors des actualisations */
     #[ORM\Column(type: Types::JSON)]
@@ -276,6 +281,16 @@ class MediaItem
     public function getBackdrop(): ?string
     {
         return $this->backdrop;
+    }
+
+    public function getFolder(): ?string
+    {
+        return $this->folder;
+    }
+
+    public function setFolder(?string $folder): void
+    {
+        $this->folder = $folder;
     }
 
     public function setImages(?string $poster, ?string $backdrop): void

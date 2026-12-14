@@ -4,7 +4,7 @@ Symfony 8.1 (PHP 8.4) + Angular 22 extensible par plugins installés depuis un m
 Avant toute modification, appliquer la skill `symfony-angular-security` (règles DOIT / DEVRAIT).
 
 - Backend : `backend/` — vérifs : `composer audit`, `vendor/bin/phpstan analyse`, `vendor/bin/php-cs-fixer fix --dry-run`, `php bin/phpunit`
-- Frontend : `frontend/` (projets `frontend` = hôte, `icc-sdk` = SDK partagé, `plugin-hello`, `plugin-logs`, `plugin-i18n`, `plugin-tmdb`, `plugin-celebrities`, `plugin-downloader`, `plugin-ninjas`, `plugin-media` = remotes) — vérifs : `npx ng lint`, `npx ng test --watch=false`, `npx ng build frontend`
+- Frontend : `frontend/` (projets `frontend` = hôte, `icc-sdk` = SDK partagé, `plugin-hello`, `plugin-logs`, `plugin-i18n`, `plugin-tmdb`, `plugin-celebrities`, `plugin-downloader`, `plugin-ninjas`, `plugin-media`, `plugin-files` = remotes) — vérifs : `npx ng lint`, `npx ng test --watch=false`, `npx ng build frontend`
 - Plugins officiels : `plugins/` (backend + plugin.json), exemple : `examples/plugins/`. Types feature / service / admin : ADR 0005.
   Publication : `php ../imperium-clan-market/tools/pack-plugin.php <plugin> frontend/dist/<remote>/browser` puis `market:publish`.
 - Système de plugins : `backend/src/Plugin/` (manifeste, registre, paquet, market, cycle de vie), `backend/src/Kernel.php`,
@@ -33,6 +33,9 @@ Avant toute modification, appliquer la skill `symfony-angular-security` (règles
   (icc-sdk). Exemple : Célébrités 2.0 (fiches locales, galerie, filmographie) avec les services `plugins/imperium-wikipedia`,
   `plugins/imperium-immich`, `plugins/imperium-ninjas`, `imperium-downloader` (`Api/MediaLibrary`) et `plugins/imperium-media`
   (fiches films / séries, `Api/MediaCatalog`). Ne jamais étendre une classe d'un plugin facultatif.
+- Fichiers (ADR 0013, cœur 0.1.9) : contrat `App\Plugin\Sdk\Files\FileProvider` (+ `FileNames`), plugin
+  `plugins/imperium-files` (+ `frontend/projects/plugin-files`, `ui-file-manager`, espace partagé). Célébrités 2.2 / Médias 1.2 :
+  un dossier lisible par fiche (chemins des images relatifs à ce dossier), rangement de l'ancien format en tâche de fond.
 - Worker de dev : `tools/dev-worker.sh` (remet en file les messages orphelins) ; ne pas vider le cache sans le relancer.
 - Livraison Docker : `Dockerfile`, `docker/` (instance seule), `deploy/` (compose complet instance + market, guide du
   reverse proxy). Aucun secret : mot de passe PostgreSQL généré par le conteneur de la base (volume partagé, réappliqué

@@ -13,8 +13,10 @@ use Plugin\Imperium\Media\Dto\MediaInput;
 use Plugin\Imperium\Media\Entity\MediaImage;
 use Plugin\Imperium\Media\Entity\MediaItem;
 use Plugin\Imperium\Media\Service\MediaFiles;
+use Plugin\Imperium\Media\Service\MediaFolders;
 use Plugin\Imperium\Media\Service\MediaGallery;
 use Plugin\Imperium\Media\Service\MediaImporter;
+use Plugin\Imperium\Media\Service\MediaLayout;
 use Plugin\Imperium\Tmdb\Service\Tmdb;
 use Plugin\Imperium\Tmdb\Service\TmdbException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -46,6 +48,8 @@ final class MediaController extends AbstractController
         private readonly MediaImporter $importer,
         private readonly MediaFiles $files,
         private readonly MediaGallery $gallery,
+        private readonly MediaFolders $folders,
+        private readonly MediaLayout $layout,
         private readonly Tmdb $tmdb,
         #[Autowire(service: 'limiter.imperium_media_user')] private readonly RateLimiterFactoryInterface $limiter,
     ) {
@@ -68,6 +72,7 @@ final class MediaController extends AbstractController
     #[IsGranted(MediaCatalog::PERMISSION_VIEW)]
     public function list(#[MapQueryParameter] string $kind = 'movie', #[MapQueryParameter] string $q = '', #[MapQueryParameter] int $page = 1): JsonResponse
     {
+        $this->layout->schedule();
         if (!\in_array($kind, MediaItem::KINDS, true)) {
             return $this->error('Type de média inconnu.', Response::HTTP_BAD_REQUEST);
         }
@@ -87,6 +92,35 @@ final class MediaController extends AbstractController
             'page' => $page,
             'pages' => max(1, (int) ceil($total / self::PAGE_SIZE)),
         ]);
+    }
+
+    /**
+     * Widget « Médias » du tableau de bord (20 fiches) : ?kind=all|movie|tv, ?order=added (dernières fiches),
+     * release (dernières sorties, jusqu'à aujourd'hui) ou vote (mieux notées).
+     */
+    #[Route('/widget', name: 'widget', methods: ['GET'])]
+    #[IsGranted(MediaCatalog::PERMISSION_VIEW)]
+    public function widget(#[MapQueryParameter] string $kind = 'all', #[MapQueryParameter] string $order = 'added'): JsonResponse
+    {
+        if (('all' !== $kind && !\in_array($kind, MediaItem::KINDS, true)) || !\in_array($order, ['added', 'release', 'vote'], true)) {
+            return $this->error('Requête invalide.', Response::HTTP_BAD_REQUEST);
+        }
+        $qb = $this->em->getRepository(MediaItem::class)->createQueryBuilder('m');
+        if ('all' !== $kind) {
+            $qb->andWhere('m.kind = :kind')->setParameter('kind', $kind);
+        }
+        match ($order) {
+            'release' => $qb->andWhere('m.releaseDate IS NOT NULL')->andWhere('m.releaseDate <= :today')
+                ->setParameter('today', (new \DateTimeImmutable('today'))->format('Y-m-d'))->orderBy('m.releaseDate', 'DESC'),
+            'vote' => $qb->andWhere('m.vote IS NOT NULL')->orderBy('m.vote', 'DESC')->addOrderBy('m.sortTitle', 'ASC'),
+            default => $qb->orderBy('m.createdAt', 'DESC'),
+        };
+        /** @var list<MediaItem> $items */
+        $items = $qb->addOrderBy('m.id', 'DESC')->setMaxResults(20)->getQuery()->getResult();
+
+        return $this->json(['items' => array_map(static fn (MediaItem $m): array => [
+            ...MediaCatalog::summary($m), 'vote' => $m->getVote(), 'releaseDate' => $m->getReleaseDate(),
+        ], $items)]);
     }
 
     #[Route('/items/{id}', name: 'show', requirements: ['id' => Requirement::UUID_V7], methods: ['GET'])]
@@ -153,6 +187,9 @@ final class MediaController extends AbstractController
         $item = $this->find($id);
         $input->kind = $item->getKind();
         $item->edit($input->values());
+        if (null !== $item->getFolder()) {
+            $this->folders->ensure($item); // le dossier suit le titre et l'année
+        }
         $this->em->flush();
 
         return $this->json($this->detail($item));
@@ -188,8 +225,6 @@ final class MediaController extends AbstractController
     {
         $item = $this->find($id);
         $this->gallery->removeAll($item);
-        $this->files->remove($item->getPoster());
-        $this->files->remove($item->getBackdrop());
         $this->em->remove($item);
         $this->em->flush();
 
@@ -201,7 +236,7 @@ final class MediaController extends AbstractController
     public function image(string $id, string $image): Response
     {
         $item = $this->find($id);
-        $file = $this->files->find('poster' === $image ? $item->getPoster() : $item->getBackdrop());
+        $file = $this->files->find($item->getFolder(), 'poster' === $image ? $item->getPoster() : $item->getBackdrop());
         if (null === $file) {
             return $this->error('Image introuvable.', Response::HTTP_NOT_FOUND);
         }
@@ -227,7 +262,7 @@ final class MediaController extends AbstractController
             'height' => $i->getHeight(),
             'thumbUrl' => MediaImage::READY === $i->getStatus() ? '/api/ext/'.self::PLUGIN.'/images/'.$i->getId()->toRfc4122().'/thumb' : null,
             'fileUrl' => MediaImage::READY === $i->getStatus() ? '/api/ext/'.self::PLUGIN.'/images/'.$i->getId()->toRfc4122().'/file' : null,
-        ], $this->gallery->of($item));
+        ], array_values(array_filter($this->gallery->of($item), static fn (MediaImage $i): bool => MediaImage::REMOVED !== $i->getStatus())));
 
         return $this->json([
             'images' => $images,
@@ -241,7 +276,7 @@ final class MediaController extends AbstractController
     public function galleryImage(string $id, string $variant): Response
     {
         $image = $this->em->find(MediaImage::class, $id);
-        $file = $image instanceof MediaImage ? $this->files->find('file' === $variant ? $image->getFile() : $image->getThumb()) : null;
+        $file = $image instanceof MediaImage ? $this->files->find($image->getItem()->getFolder(), 'file' === $variant ? $image->getFile() : $image->getThumb()) : null;
         if (null === $file) {
             return $this->error('Image introuvable.', Response::HTTP_NOT_FOUND);
         }
