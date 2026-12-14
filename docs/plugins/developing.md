@@ -5,9 +5,12 @@ Trois types (`type` dans `plugin.json`, voir [ADR 0005](../adr/0005-types-de-plu
 l'Administration, chacune protégée par un droit). Plugin d'administration de référence : `plugins/imperium-logs`
 (+ `frontend/projects/plugin-logs`).
 
-Exemple complet : `examples/plugins/imperium-hello` (backend) et `frontend/projects/plugin-hello` (Angular).
-Un SDK dédié (paquets Composer et npm, gabarit de projet) viendra plus tard ; en attendant, un plugin se
-développe dans ce dépôt.
+Les plugins officiels hors cœur (TMDB, Célébrités, Médias, Fichiers, Téléchargements, API Ninjas, Wikipédia, Immich et
+l'exemple Hello) sont dans le dépôt **imperium-clan-plugins** ([ADR 0014](../adr/0014-depot-des-plugins.md)) : chemins notés
+`imperium-clan-plugins/…` ci-dessous. Exemple complet : `imperium-clan-plugins/plugins/imperium-hello` (backend) et
+`imperium-clan-plugins/frontend/projects/plugin-hello` (Angular). Ce dépôt fige la version du cœur utilisée (`core.json`),
+fournit les vérifications (`tools/check.sh`), l'empaquetage (`tools/build.sh`) et la CI qui attache chaque version
+publiée (tag `<id>@<version>`) à une release GitHub / GitLab, importée ensuite dans le market.
 
 ## Backend (Symfony)
 
@@ -45,12 +48,12 @@ développe dans ce dépôt.
 - Lecture côté Symfony : injecter `App\Plugin\Settings\PluginSettingsReader` puis `$settings->get('{id}', 'apiToken')`
   (valeur, défaut du manifeste ou null ; les secrets sont déchiffrés à la lecture, ne jamais les journaliser).
 - Un plugin de **service** (`type: service`) n'a pas d'interface : il expose un service PHP aux autres plugins et,
-  si besoin, une API REST `/api/ext/{id}` et un client dans `icc-sdk`. Exemple : `plugins/imperium-tmdb` (TMDB),
+  si besoin, une API REST `/api/ext/{id}` et un client dans `icc-sdk`. Exemple : `imperium-clan-plugins/plugins/imperium-tmdb` (TMDB),
   documenté dans la Documentation technique de l'instance.
 
 ## Tâches de fond et fichiers (cœur ≥ 0.1.4)
 
-Voir [ADR 0011](../adr/0011-taches-de-fond-et-donnees-des-plugins.md). Exemple complet : `plugins/imperium-downloader`.
+Voir [ADR 0011](../adr/0011-taches-de-fond-et-donnees-des-plugins.md). Exemple complet : `imperium-clan-plugins/plugins/imperium-downloader`.
 
 - Travail long : routez votre message vers la file `plugin_jobs` dans `prependExtension()`
   (`'messenger' => ['routing' => [MonMessage::class => 'plugin_jobs']]`) et écrivez un handler `#[AsMessageHandler]`.
@@ -61,12 +64,12 @@ Voir [ADR 0011](../adr/0011-taches-de-fond-et-donnees-des-plugins.md). Exemple c
 
 ## Publier des fichiers dans le gestionnaire (cœur ≥ 0.1.9)
 
-Voir [ADR 0013](../adr/0013-fichiers-des-plugins.md) et `plugins/imperium-files/docs/api.md`. Implémentez
+Voir [ADR 0013](../adr/0013-fichiers-des-plugins.md) et `imperium-clan-plugins/plugins/imperium-files/docs/api.md`. Implémentez
 `App\Plugin\Sdk\Files\FileProvider` (balisé automatiquement) pour que vos fichiers apparaissent dans le plugin
 Fichiers : identifiants locaux opaques, droits vérifiés dans chaque méthode, `FileException` pour les refus.
 Rangez vos fichiers dans des dossiers lisibles (`FileNames::sanitize()` / `unique()`) et enregistrez les chemins
 relatifs au dossier de l'objet, pour qu'un renommage ne touche qu'un dossier. Exemples :
-`plugins/imperium-celebrities/backend/src/Files/`, `plugins/imperium-media/backend/src/Files/`.
+`imperium-clan-plugins/plugins/imperium-celebrities/backend/src/Files/`, `imperium-clan-plugins/plugins/imperium-media/backend/src/Files/`.
 
 ## Dépendances entre plugins
 
@@ -88,7 +91,7 @@ Un plugin qui utilise un autre plugin le déclare dans `plugin.json` (cœur ≥ 
 - Un plugin **sans** déclaration qui utilise un service optionnel doit, lui, tolérer son absence
   (argument de constructeur nullable `?Tmdb $tmdb = null`).
 
-Exemple complet : `plugins/imperium-celebrities` + `frontend/projects/plugin-celebrities` (Célébrités, requiert TMDB ^1.2).
+Exemple complet : `imperium-clan-plugins/plugins/imperium-celebrities` + `imperium-clan-plugins/frontend/projects/plugin-celebrities` (Célébrités, requiert TMDB ^1.2).
 
 ## Widgets du tableau de bord
 
@@ -104,7 +107,7 @@ l'administrateur définit la disposition par défaut du site. Un plugin (y compr
 4. Prévoyez des valeurs par défaut (`config().x ?? défaut`) : un widget ajouté depuis le catalogue n'a pas encore
    de réglages.
 
-Exemple complet : `frontend/projects/plugin-tmdb` (widget « Tendances TMDB »).
+Exemple complet : `imperium-clan-plugins/frontend/projects/plugin-tmdb` (widget « Tendances TMDB »).
 
 ## Traductions
 
@@ -122,9 +125,9 @@ concaténation). Domaine de traduction du plugin = son identifiant. Voir [ADR 00
 - Relever les chaînes puis livrer les traductions dans le paquet :
 
 ```bash
-node tools/i18n/extract.mjs --domain imperium.hello --manifest examples/plugins/imperium-hello/plugin.json \
-     --out examples/plugins/imperium-hello/i18n examples/plugins/imperium-hello/backend/src frontend/projects/plugin-hello/src
-# → i18n/sources.json ; compléter i18n/en.json ({"translations": {"Salutations": "Greetings"}})
+# Dans imperium-clan-plugins (tous les plugins) ; ailleurs : node <cœur>/tools/i18n/extract.mjs --domain <id> --manifest …
+tools/i18n/extract-all.sh
+# → plugins/<plugin>/i18n/sources.json ; compléter i18n/en.json ({"translations": {"Salutations": "Greetings"}})
 ```
 
 Guide détaillé (affiché dans la Documentation technique de l'instance) : `plugins/imperium-i18n/docs/ajouter-des-traductions.md`.
@@ -134,11 +137,11 @@ peuvent les partager via le market (modération, puis diffusion à toutes les in
 ## Boucle de développement locale
 
 ```bash
-# 1. Construire le remote Angular du plugin
-cd frontend && npx ng build plugin-hello && cd ..
+# 1. Construire le remote Angular du plugin (dans imperium-clan-plugins, cœur préparé par tools/core.sh)
+(cd ../imperium-clan-plugins/frontend && npx ng build plugin-hello)
 
 # 2. Empaqueter et signer avec la clé de développement (affiche la clé publique à approuver)
-php tools/dev-market/pack.php examples/plugins/imperium-hello frontend/dist/plugin-hello/browser
+php tools/dev-market/pack.php ../imperium-clan-plugins/plugins/imperium-hello ../imperium-clan-plugins/frontend/dist/plugin-hello/browser
 
 # 3. Servir le market de développement
 php -S 127.0.0.1:8090 tools/dev-market/router.php

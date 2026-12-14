@@ -9,14 +9,15 @@ sécurité de l'équipe) et habillée par [IC Angular UiKit](https://angular.uik
 | --- | --- |
 | `backend/` | Symfony 8.1, PHP 8.4, Doctrine, PostgreSQL 16, Messenger (worker des plugins) |
 | `frontend/` | Angular 22, Native Federation (hôte), ic-angular-uikit |
-| `examples/plugins/` | plugin d'exemple `imperium.hello` (fonctionnalité, partie Symfony) |
-| `frontend/projects/plugin-hello` | partie Angular du plugin d'exemple |
 | `plugins/imperium-logs` + `frontend/projects/plugin-logs` | plugin d'administration **Journaux** (`imperium.logs`) |
 | `plugins/imperium-i18n` + `frontend/projects/plugin-i18n` | plugin d'administration **Traductions** (`imperium.i18n`) : langues, formats, outil de traduction, partage via le market |
-| `plugins/imperium-tmdb` | plugin de **service** TMDB (`imperium.tmdb`) : films, séries, personnes, images, pour les autres plugins |
 | `frontend/projects/icc-sdk` | SDK partagé avec les plugins (traduction, dates, monnaies) |
 | `tools/i18n/` | extraction des chaînes traduisibles (`extract-all.sh`, ADR 0007) |
 | `tools/dev-market/` | market de développement (empaquetage, signature, API) |
+
+Les autres plugins officiels (TMDB, Célébrités, Médias, Fichiers, Téléchargements, API Ninjas, Wikipédia, Immich, et
+l'exemple Hello) sont dans le dépôt **imperium-clan-plugins**, publiés sur le market depuis ses releases GitHub / GitLab
+([ADR 0014](docs/adr/0014-depot-des-plugins.md)).
 
 ## Administration
 
@@ -105,4 +106,4 @@ Le volume `/data` (plugins installés et caches compilés) est partagé par `app
 ## Vérifications
 
 - Backend : `composer audit`, `vendor/bin/phpstan analyse`, `vendor/bin/php-cs-fixer fix --dry-run`, `php bin/phpunit`
-- Frontend : `npx ng lint`, `npx ng test --watch=false`, `npx ng build frontend`, `npx ng build plugin-hello`
+- Frontend : `npx ng lint`, `npx ng test --watch=false`, `npx ng build frontend`, `npx ng build plugin-logs`

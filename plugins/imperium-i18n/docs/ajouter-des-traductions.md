@@ -86,9 +86,9 @@ Depuis le dépôt d'Imperium Clan Central :
 
 ```bash
 node tools/i18n/extract.mjs --domain imperium.hello \
-     --manifest examples/plugins/imperium-hello/plugin.json \
-     --out examples/plugins/imperium-hello/i18n \
-     examples/plugins/imperium-hello/backend/src frontend/projects/plugin-hello/src
+     --manifest plugins/mon-plugin/plugin.json \
+     --out plugins/mon-plugin/i18n \
+     plugins/mon-plugin/backend/src frontend/projects/plugin-mon-plugin/src
 ```
 
 L'outil écrit `i18n/sources.json` (liste des chaînes traduisibles), retire des fichiers de langue les

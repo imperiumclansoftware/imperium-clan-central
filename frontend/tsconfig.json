@@ -33,9 +33,6 @@
       "path": "./tsconfig.spec.json"
     },
     {
-      "path": "./projects/plugin-hello/tsconfig.app.json"
-    },
-    {
       "path": "./projects/plugin-logs/tsconfig.app.json"
     }
   ]

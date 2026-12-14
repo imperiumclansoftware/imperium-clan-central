@@ -34,7 +34,7 @@ jobs:
       - run: npm audit --audit-level=high
       - run: npx ng lint
       - run: npx ng test --watch=false
-      - run: npx ng build frontend && npx ng build plugin-hello && npx ng build plugin-logs && npx ng build plugin-i18n && npx ng build plugin-tmdb
+      - run: npx ng build frontend && npx ng build plugin-logs && npx ng build plugin-i18n
 
   i18n:
     runs-on: ubuntu-latest

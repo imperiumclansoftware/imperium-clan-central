@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Market de DÉVELOPPEMENT : empaquette et signe un plugin, puis l'ajoute au catalogue local.
  * Le vrai market (dépôt séparé) applique le même format : docs/plugins/marketplace-api.md.
  *
- *   php tools/dev-market/pack.php examples/plugins/imperium-hello frontend/dist/plugin-hello/browser
+ *   php tools/dev-market/pack.php plugins/imperium-logs frontend/dist/plugin-logs/browser
  *
  * La clé privée est générée dans tools/dev-market/var/ (ignoré par Git) ; la commande affiche la valeur
  * à mettre dans ICC_PLUGIN_TRUSTED_KEYS côté application.
