@@ -98,8 +98,10 @@ yt-dlp évolue souvent : faites régulièrement `docker compose pull`.
 
 | Tag | Contenu |
 |---|---|
-| `0.1.7-media`, `media` | Même version que `0.1.7`, avec ffmpeg, yt-dlp et gallery-dl pour le plugin de téléchargement (`imperium.downloader`) |
-| `0.1.7`, `latest` | Market demandé et testé au premier lancement (plus de `ICC_MARKETPLACE_URL` obligatoire), clé approuvée dans l'interface |
+| `0.1.9-media`, `media` | Même version que `0.1.9`, avec ffmpeg, yt-dlp et gallery-dl pour le plugin de téléchargement (`imperium.downloader`) |
+| `0.1.9`, `latest` | Contrat `FileProvider` (plugin Fichiers), dépendances facultatives entre plugins ; les plugins hors cœur sont livrés par le dépôt imperium-clan-plugins via le market |
+| `0.1.7-media` | Même version que `0.1.7`, avec ffmpeg, yt-dlp et gallery-dl pour le plugin de téléchargement (`imperium.downloader`) |
+| `0.1.7` | Market demandé et testé au premier lancement (plus de `ICC_MARKETPLACE_URL` obligatoire), clé approuvée dans l'interface |
 | `0.1.6` | Installation sans secret : mot de passe PostgreSQL généré, premier administrateur créé depuis l'interface, compose complet instance + market |
 | `0.1.5` | Secrets et premier administrateur créés au premier lancement |
 | `0.1.4` | Première version publiée |
