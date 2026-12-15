@@ -51,7 +51,7 @@ L'application est livrée en image Docker immuable : `composer require` en produ
 ### Chargement côté Angular
 
 - **Native Federation** (`@angular-architects/native-federation`, import maps + es-module-shims) : l'hôte
-  partage Angular, RxJS, `ic-angular-uikit` et `lucide` en singletons ; chaque plugin est un remote dont le
+  partage Angular, RxJS, `ic-angular-uikit` (et `lucide` jusqu'au cœur 0.1.9, ADR 0015) en singletons ; chaque plugin est un remote dont le
   nom est son identifiant (vérifié à l'installation) et qui expose ses routes (`./routes`).
 - Après connexion, l'hôte lit `GET /api/plugins` et ajoute une route `/p/{id}` par plugin ; le code n'est
   téléchargé qu'à la première visite. Les fichiers sont servis par l'API (`/api/plugin-assets/{id}/{version}/…`),

@@ -7,6 +7,7 @@ import {
 } from 'ic-angular-uikit';
 import { AdminApiService, AdminMenuItem, MenuConfig, MenuItemKind, apiError } from '../../../core/admin-api.service';
 import { MenuPosition, MenuService } from '../../../core/menu.service';
+import { appIcon } from '../../../core/icons';
 
 interface Zone {
   readonly position: MenuPosition;
@@ -49,7 +50,7 @@ const ZONES: readonly Zone[] = [
         <ui-card appearance="outlined">
           <div uiCardHeader class="zone-head">
             <span><strong>{{ zone.label | t }}</strong> <small class="muted">· {{ zone.hint | t }}</small></span>
-            <button uiButton size="sm" variant="ghost" iconOnly icon="lucide:plus" [attr.aria-label]="zone.add | t" (click)="open(null, zone.position)"></button>
+            <button uiButton size="sm" variant="ghost" iconOnly icon="fa:plus" [attr.aria-label]="zone.add | t" (click)="open(null, zone.position)"></button>
           </div>
           <ol class="items" [class.items--target]="dropZone() === zone.position"
               (dragover)="dragOver($event, zone.position, lists()[zone.position].length)"
@@ -59,8 +60,8 @@ const ZONES: readonly Zone[] = [
                   [class.item--before]="dropZone() === zone.position && dropIndex() === i && dragged()?.id !== item.id"
                   draggable="true" (dragstart)="dragStart($event, item)" (dragend)="dragEnd()"
                   (dragover)="dragOver($event, zone.position, i)">
-                <ui-icon class="grip" name="lucide:grip-vertical" aria-hidden="true" />
-                <ui-icon [name]="'lucide:' + (item.icon ?? 'puzzle')" />
+                <ui-icon class="grip" name="fa:grip-vertical" aria-hidden="true" />
+                <ui-icon [name]="iconOf(item.icon)" />
                 <span class="item__text">
                   <strong>{{ item.label }}</strong>
                   <small class="muted">{{ describe(item) }}</small>
@@ -71,11 +72,11 @@ const ZONES: readonly Zone[] = [
                   </span>
                 </span>
                 <span class="item__actions">
-                  <button uiButton size="sm" variant="ghost" iconOnly icon="lucide:arrow-up" [disabled]="i === 0"
+                  <button uiButton size="sm" variant="ghost" iconOnly icon="fa:arrow-up" [disabled]="i === 0"
                           [attr.aria-label]="'Monter {name}' | t: { name: item.label }" (click)="moveTo(item, zone.position, i - 1)"></button>
-                  <button uiButton size="sm" variant="ghost" iconOnly icon="lucide:arrow-down" [disabled]="last"
+                  <button uiButton size="sm" variant="ghost" iconOnly icon="fa:arrow-down" [disabled]="last"
                           [attr.aria-label]="'Descendre {name}' | t: { name: item.label }" (click)="moveTo(item, zone.position, i + 1)"></button>
-                  <ui-submenu [label]="'Déplacer' | t" icon="lucide:arrow-right-left" class="move">
+                  <ui-submenu [label]="'Déplacer' | t" icon="fa:right-left" class="move">
                     @for (other of zones; track other.position) {
                       @if (other.position !== zone.position) {
                         <button uiMenuItem (click)="moveTo(item, other.position, lists()[other.position].length)">
@@ -84,8 +85,8 @@ const ZONES: readonly Zone[] = [
                       }
                     }
                   </ui-submenu>
-                  <button uiButton size="sm" variant="ghost" iconOnly icon="lucide:pencil" [attr.aria-label]="'Modifier {name}' | t: { name: item.label }" (click)="open(item, item.position)"></button>
-                  <button uiButton size="sm" variant="ghost" iconOnly icon="lucide:trash-2" [attr.aria-label]="'Supprimer {name}' | t: { name: item.label }" (click)="remove(item)"></button>
+                  <button uiButton size="sm" variant="ghost" iconOnly icon="fa:pencil" [attr.aria-label]="'Modifier {name}' | t: { name: item.label }" (click)="open(item, item.position)"></button>
+                  <button uiButton size="sm" variant="ghost" iconOnly icon="fa:trash-can" [attr.aria-label]="'Supprimer {name}' | t: { name: item.label }" (click)="remove(item)"></button>
                 </span>
               </li>
             } @empty {
@@ -106,7 +107,7 @@ const ZONES: readonly Zone[] = [
           @case ('plugin') { <ui-select [label]="'Page de plugin' | t" name="target" [options]="pluginOptions()" [(ngModel)]="target" [placeholder]="'Aucun plugin installé' | t" /> }
           @case ('url') { <ui-text-field [label]="'Adresse' | t" name="target" type="url" [(ngModel)]="target" [placeholder]="'https://…' | t" [hint]="'Ouverte dans un nouvel onglet.' | t" /> }
         }
-        <ui-select [label]="'Icône' | t" name="icon" [options]="iconOptions()" [(ngModel)]="icon" [icon]="'lucide:' + icon()" />
+        <ui-select [label]="'Icône' | t" name="icon" [options]="iconOptions()" [(ngModel)]="icon" [icon]="iconOf(icon())" />
         <ui-select [label]="'Droit requis' | t" name="permission" [options]="permissionOptions()" [(ngModel)]="permission"
                    [hint]="'En plus de l’accès à la page elle-même.' | t" />
         <ui-switch name="enabled" [(ngModel)]="enabled">{{ 'Visible' | t }}</ui-switch>
@@ -114,7 +115,7 @@ const ZONES: readonly Zone[] = [
       </form>
       <footer uiDialogFooter>
         <button uiButton variant="ghost" (click)="dialogOpen.set(false)">{{ 'Annuler' | t }}</button>
-        <button uiButton type="submit" form="menu-form" icon="lucide:save" [loading]="saving()">{{ 'Enregistrer' | t }}</button>
+        <button uiButton type="submit" form="menu-form" icon="fa:floppy-disk" [loading]="saving()">{{ 'Enregistrer' | t }}</button>
       </footer>
     </ui-dialog>
   `,
@@ -182,6 +183,7 @@ export class MenusAdmin {
   ];
   protected readonly pageOptions = computed<UiSelectOption<string>[]>(() => (this.config()?.options.pages ?? []).map((p) => ({ value: p.target, label: p.label })));
   protected readonly pluginOptions = computed<UiSelectOption<string>[]>(() => (this.config()?.options.pluginPages ?? []).map((p) => ({ value: p.target, label: p.label })));
+  protected readonly iconOf = appIcon;
   protected readonly iconOptions = computed<UiSelectOption<string>[]>(() => (this.config()?.options.icons ?? []).map((i) => ({ value: i, label: i })));
   protected readonly permissionOptions = computed<UiSelectOption<string>[]>(() => [
     { value: '', label: this.i18n.t('Aucun') },

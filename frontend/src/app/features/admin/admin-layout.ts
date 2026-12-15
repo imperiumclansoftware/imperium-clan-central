@@ -12,7 +12,7 @@ import { visibleAdminSections } from './admin-sections';
     <div class="admin">
       <nav class="admin__nav" [attr.aria-label]="'Rubriques de l’administration' | t">
         <ui-menu [ariaLabel]="'Administration' | t" [landmark]="false">
-          <a uiMenuItem icon="lucide:settings" routerLink="/admin" routerLinkActive #home="routerLinkActive"
+          <a uiMenuItem icon="fa:gear" routerLink="/admin" routerLinkActive #home="routerLinkActive"
              [routerLinkActiveOptions]="{ exact: true }" [active]="home.isActive">{{ 'Administration' | t }}</a>
           @for (section of sections(); track section.link.join('/')) {
             <a uiMenuItem [icon]="section.icon" [routerLink]="section.link" routerLinkActive #rla="routerLinkActive"

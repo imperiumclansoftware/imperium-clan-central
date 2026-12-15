@@ -97,13 +97,11 @@
     "Champ \"backend\" invalide.": "Invalid \"backend\" field.",
     "Champ \"core\" invalide : contrainte de version attendue (ex. ^0.1).": "Invalid \"core\" field: a version constraint is expected (e.g. ^0.1).",
     "Champ \"frontend.exposedModule\" invalide (ex. \"./routes\").": "Invalid \"frontend.exposedModule\" field (e.g. \"./routes\").",
-    "Champ \"frontend.menu.icon\" invalide (nom d’icône Lucide, ex. \"calendar\").": "Invalid \"frontend.menu.icon\" field (Lucide icon name, e.g. \"calendar\").",
     "Champ \"frontend.menu.path\" invalide : segments en minuscules séparés par \"/\".": "Invalid \"frontend.menu.path\" field: lowercase segments separated by \"/\".",
     "Champ \"frontend.menu.permission\" : droit non déclaré dans \"permissions\".": "\"frontend.menu.permission\" field: permission not declared in \"permissions\".",
     "Champ \"frontend.menu\" invalide : liste de 10 entrées au plus.": "Invalid \"frontend.menu\" field: list of at most 10 entries.",
     "Champ \"frontend.remoteEntry\" invalide : chemin relatif vers un fichier .json attendu.": "Invalid \"frontend.remoteEntry\" field: a relative path to a .json file is expected.",
     "Champ \"frontend.widgets.code\" invalide ou en double (ex. \"trending\").": "Invalid or duplicate \"frontend.widgets.code\" field (e.g. \"trending\").",
-    "Champ \"frontend.widgets.icon\" invalide (nom d’icône Lucide).": "Invalid \"frontend.widgets.icon\" field (Lucide icon name).",
     "Champ \"frontend.widgets.permission\" : droit non déclaré dans \"permissions\".": "\"frontend.widgets.permission\" field: permission not declared in \"permissions\".",
     "Champ \"frontend.widgets\" : defaultSize {w, h} entre 1 et 12, maxInstances entre 1 et 10.": "\"frontend.widgets\" field: defaultSize {w, h} between 1 and 12, maxInstances between 1 and 10.",
     "Champ \"frontend.widgets\" : tailles entre 1 et 12.": "\"frontend.widgets\" field: sizes between 1 and 12.",
@@ -510,6 +508,8 @@
     "Vous ne pouvez pas changer vos propres rôles ni désactiver votre compte.": "You cannot change your own roles or disable your account.",
     "Vous ne pouvez pas désactiver votre propre compte ni changer vos propres rôles.": "You cannot disable your own account or change your own roles.",
     "Vous ne pouvez pas supprimer votre propre compte.": "You cannot delete your own account.",
-    "Widgets du tableau de bord :": "Dashboard widgets:"
+    "Widgets du tableau de bord :": "Dashboard widgets:",
+    "Champ \"frontend.menu.icon\" invalide (nom d’icône Font Awesome, ex. \"calendar\").": "Invalid field \"frontend.menu.icon\" (Font Awesome icon name, e.g. \"calendar\").",
+    "Champ \"frontend.widgets.icon\" invalide (nom d’icône Font Awesome).": "Invalid field \"frontend.widgets.icon\" (Font Awesome icon name)."
   }
 }

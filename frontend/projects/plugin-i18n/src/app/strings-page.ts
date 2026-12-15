@@ -74,7 +74,7 @@ const PAGE_SIZE = 25;
             <form class="filters" (ngSubmit)="reload()">
               <ui-select [label]="'Plugin' | t" name="domain" [options]="domainOptions()" [ngModel]="domain()" (ngModelChange)="selectDomain($event)" />
               <ui-select [label]="'Afficher' | t" name="filter" [options]="filterOptions()" [ngModel]="filter()" (ngModelChange)="selectFilter($event)" />
-              <ui-text-field [label]="'Rechercher' | t" name="q" type="search" prefixIcon="lucide:search" clearable [ngModel]="query()"
+              <ui-text-field [label]="'Rechercher' | t" name="q" type="search" prefixIcon="fa:magnifying-glass" clearable [ngModel]="query()"
                              (ngModelChange)="query.set($event); queries.next($event)" [hint]="'Texte source ou traduction' | t" />
             </form>
 
@@ -110,12 +110,12 @@ const PAGE_SIZE = 25;
                             }
                             <span class="spacer"></span>
                             @if (item.origin === 'manual' || item.origin === 'market') {
-                              <button uiButton variant="ghost" size="sm" icon="lucide:x" (click)="save(item, '')"
+                              <button uiButton variant="ghost" size="sm" icon="fa:xmark" (click)="save(item, '')"
                                       [attr.aria-label]="'Effacer la traduction de l’instance pour : {source}' | t: { source: item.source }">
                                 {{ (item.packaged ? 'Revenir au paquet' : 'Effacer') | t }}
                               </button>
                             }
-                            <button uiButton size="sm" icon="lucide:save" [disabled]="!changed(item) || saving() === key(item)" (click)="save(item, draft(item))">
+                            <button uiButton size="sm" icon="fa:floppy-disk" [disabled]="!changed(item) || saving() === key(item)" (click)="save(item, draft(item))">
                               {{ 'Enregistrer' | t }}
                             </button>
                           </div>
@@ -129,9 +129,9 @@ const PAGE_SIZE = 25;
               </ol>
               @if (pages() > 1) {
                 <nav class="pager" [attr.aria-label]="'Pages' | t">
-                  <button uiButton variant="outline" size="sm" icon="lucide:arrow-up" [disabled]="page() <= 1" (click)="goTo(page() - 1)">{{ 'Précédente' | t }}</button>
+                  <button uiButton variant="outline" size="sm" icon="fa:arrow-up" [disabled]="page() <= 1" (click)="goTo(page() - 1)">{{ 'Précédente' | t }}</button>
                   <span>{{ 'Page {page} sur {pages}' | t: { page: page(), pages: pages() } }}</span>
-                  <button uiButton variant="outline" size="sm" icon="lucide:arrow-down" [disabled]="page() >= pages()" (click)="goTo(page() + 1)">{{ 'Suivante' | t }}</button>
+                  <button uiButton variant="outline" size="sm" icon="fa:arrow-down" [disabled]="page() >= pages()" (click)="goTo(page() + 1)">{{ 'Suivante' | t }}</button>
                 </nav>
               }
             }

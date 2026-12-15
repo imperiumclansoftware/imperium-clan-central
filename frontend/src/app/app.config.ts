@@ -7,7 +7,7 @@ import { firstValueFrom } from 'rxjs';
 import { baseRoutes } from './app.routes';
 import { apiInterceptor } from './core/api.interceptor';
 import { AuthService } from './core/auth.service';
-import { APP_ICONS } from './core/icons';
+import { APP_ICONS, LEGACY_ICONS } from './core/icons';
 import { sessionLoader } from './core/session';
 import { SiteService } from './core/site.service';
 import { SiteTitleStrategy } from './core/site-title.strategy';
@@ -34,7 +34,7 @@ export const appConfig: ApplicationConfig = {
       themes: ['imperium-dark', 'light', 'dark', 'system', 'season-light', 'season-dark'],
       storageKey: null,
     }),
-    provideUiIcons([APP_ICONS], { defaultSet: 'lucide' }),
+    provideUiIcons([APP_ICONS, LEGACY_ICONS], { defaultSet: 'fa' }),
     // Avant la première navigation : réglages du site, session, routes des plugins et menus
     // (un rafraîchissement sur /p/{id} ou /admin/… doit fonctionner).
     provideAppInitializer(async () => {

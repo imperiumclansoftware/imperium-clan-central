@@ -14,7 +14,7 @@ Avant toute modification, appliquer la skill `symfony-angular-security` (règles
   `frontend/src/app/core/plugin.service.ts`. Décisions : `docs/adr/0003-plugins.md` ; contrats : `docs/plugins/`.
 - Le contrat d'API du market (`docs/plugins/marketplace-api.md`) est partagé avec le dépôt du market : toute
   modification doit y être répercutée.
-- UI : composants `ic-angular-uikit` (thème `imperium-dark`), icônes Lucide déclarées dans `frontend/src/app/core/icons.ts`.
+- UI : composants `ic-angular-uikit` (thème `imperium-dark`), icônes Font Awesome (SVG, jeu `fa:`) déclarées dans `frontend/src/app/core/icons.ts`, en phase avec `App\Menu\CorePages::ICONS` (ADR 0015).
 - Traductions (ADR 0007) : texte source français = clé, domaines `core` / id du plugin. Front : pipes `t`, `iccDate`,
   `iccCurrency` de `icc-sdk` ; back : trait `ApiErrors`, `Translator`. Après toute modification de texte :
   `tools/i18n/extract-all.sh` puis compléter les `i18n/en.json` (CI : `--check`). Plugin `plugins/imperium-i18n`.

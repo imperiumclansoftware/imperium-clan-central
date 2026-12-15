@@ -70,7 +70,7 @@ const KNOWN_CHANNELS = ['app', 'request', 'security', 'messenger', 'http_client'
   template: `
     <header class="head">
       <h1>{{ 'Journaux' | t }}</h1>
-      <button uiButton variant="outline" icon="lucide:refresh-cw" (click)="refresh()">{{ 'Actualiser' | t }}</button>
+      <button uiButton variant="outline" icon="fa:rotate" (click)="refresh()">{{ 'Actualiser' | t }}</button>
     </header>
 
     @if (notice(); as n) {
@@ -87,18 +87,18 @@ const KNOWN_CHANNELS = ['app', 'request', 'security', 'messenger', 'http_client'
     }
 
     <ui-tabs [ariaLabel]="'Journaux' | t">
-      <ui-tab [label]="'Journal' | t" icon="lucide:scroll-text">
+      <ui-tab [label]="'Journal' | t" icon="fa:scroll">
         <form class="filters" (ngSubmit)="search()">
           <ui-select [label]="'Niveau minimal' | t" name="level" [options]="levelFilterOptions" [(ngModel)]="level" (selectionChange)="search()" />
           <ui-select [label]="'Canal' | t" name="channel" [options]="channelOptions()" [(ngModel)]="channel" (selectionChange)="search()" />
-          <ui-text-field [label]="'Rechercher' | t" name="q" type="search" prefixIcon="lucide:search" clearable [ngModel]="query()"
+          <ui-text-field [label]="'Rechercher' | t" name="q" type="search" prefixIcon="fa:magnifying-glass" clearable [ngModel]="query()"
                          (ngModelChange)="query.set($event); queries.next($event)" [hint]="'Message, utilisateur ou chemin' | t" />
           <ui-text-field [label]="'Depuis' | t" name="from" type="datetime-local" [(ngModel)]="from" (ngModelChange)="search()" />
           <ui-text-field [label]="'Jusqu’à' | t" name="to" type="datetime-local" [(ngModel)]="to" (ngModelChange)="search()" />
         </form>
         <div class="actions">
           @if (can(perms.purge)) {
-            <button uiButton variant="danger" size="sm" icon="lucide:trash-2" (click)="purgeOpen.set(true)">{{ 'Purger…' | t }}</button>
+            <button uiButton variant="danger" size="sm" icon="fa:trash-can" (click)="purgeOpen.set(true)">{{ 'Purger…' | t }}</button>
           }
         </div>
 
@@ -119,7 +119,7 @@ const KNOWN_CHANNELS = ['app', 'request', 'security', 'messenger', 'http_client'
       </ui-tab>
 
       @if (can(perms.configure)) {
-        <ui-tab [label]="'Réglages' | t" icon="lucide:settings">
+        <ui-tab [label]="'Réglages' | t" icon="fa:gear">
           @if (settings(); as st) {
             <form class="settings" (ngSubmit)="saveSettings()">
               <ui-card appearance="outlined">
@@ -149,7 +149,7 @@ const KNOWN_CHANNELS = ['app', 'request', 'security', 'messenger', 'http_client'
               <p class="muted">
                 {{ 'Dernière purge automatique : {date}. Les entrées plus anciennes que la durée de conservation sont supprimées au plus une fois par heure.' | t: { date: st.lastPurgeAt ? format(st.lastPurgeAt) : ('jamais' | t) } }}
               </p>
-              <div><button uiButton type="submit" icon="lucide:save" [loading]="saving()">{{ 'Enregistrer' | t }}</button></div>
+              <div><button uiButton type="submit" icon="fa:floppy-disk" [loading]="saving()">{{ 'Enregistrer' | t }}</button></div>
             </form>
           }
         </ui-tab>
@@ -183,7 +183,7 @@ const KNOWN_CHANNELS = ['app', 'request', 'security', 'messenger', 'http_client'
       </form>
       <footer uiDialogFooter>
         <button uiButton variant="ghost" (click)="purgeOpen.set(false)">{{ 'Annuler' | t }}</button>
-        <button uiButton variant="danger" type="submit" form="purge-form" icon="lucide:trash-2">{{ 'Purger' | t }}</button>
+        <button uiButton variant="danger" type="submit" form="purge-form" icon="fa:trash-can">{{ 'Purger' | t }}</button>
       </footer>
     </ui-dialog>
   `,

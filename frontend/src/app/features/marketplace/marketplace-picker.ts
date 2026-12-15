@@ -36,7 +36,7 @@ export interface MarketChoice {
                        [hint]="'Adresse publique du market d’où installer les plugins.' | t" />
       }
       <div class="picker__actions">
-        <button uiButton type="button" variant="outline" icon="lucide:plug" [loading]="testing()"
+        <button uiButton type="button" variant="outline" icon="fa:plug" [loading]="testing()"
                 [disabled]="testing() || (!locked() && !address().trim()) || !!blocked()" (click)="test()">{{ 'Tester la connexion' | t }}</button>
         @if (blocked(); as reason) {
           <small class="muted">{{ reason }}</small>

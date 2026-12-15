@@ -2,11 +2,11 @@
     "schema": 1,
     "id": "imperium.i18n",
     "name": "Traductions",
-    "version": "1.1.1",
+    "version": "1.2.0",
     "type": "admin",
     "description": "Traduisez l’interface et les messages de l’application : langues proposées, formats des dates et de la monnaie, outil de traduction des chaînes du cœur et de chaque plugin avec filtre des manquantes, partage des traductions via le market.",
     "vendor": "Imperium Clan Software",
-    "core": "^0.1",
+    "core": "^0.2",
     "backend": {
         "namespace": "Plugin\\Imperium\\I18n\\",
         "bundle": "Plugin\\Imperium\\I18n\\I18nPlugin"
@@ -35,7 +35,7 @@
             {
                 "label": "Traductions",
                 "path": "",
-                "icon": "languages",
+                "icon": "language",
                 "permission": "translate"
             },
             {
@@ -47,7 +47,7 @@
             {
                 "label": "Traductions sur le market",
                 "path": "market",
-                "icon": "share-2",
+                "icon": "share-nodes",
                 "permission": "publish"
             }
         ]

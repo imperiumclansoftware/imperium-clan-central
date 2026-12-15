@@ -22,7 +22,7 @@ import { PluginService, pluginLink } from '../../../core/plugin.service';
         <ul class="modules">
           @for (plugin of modules(); track plugin.id) {
             <li>
-              <a uiButton variant="outline" size="sm" icon="lucide:puzzle" [routerLink]="link(plugin.id, plugin.menu[0]?.path)">{{ plugin.name }}</a>
+              <a uiButton variant="outline" size="sm" icon="fa:puzzle-piece" [routerLink]="link(plugin.id, plugin.menu[0]?.path)">{{ plugin.name }}</a>
             </li>
           }
         </ul>

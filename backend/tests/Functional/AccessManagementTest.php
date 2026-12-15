@@ -200,7 +200,7 @@ final class AccessManagementTest extends WebTestCase
         $this->client->loginUser($admin);
         self::assertSame(['Accueil'], array_column(self::list($this->json('GET', '/api/menus')['header']), 'label'));
         // Un administrateur peut remettre « Administration » dans un menu du site : seuls ceux qui y ont accès la voient.
-        $this->client->jsonRequest('POST', '/api/admin/menus', ['position' => 'header', 'label' => 'Administration', 'kind' => 'page', 'target' => '/admin', 'icon' => 'settings'], self::CSRF);
+        $this->client->jsonRequest('POST', '/api/admin/menus', ['position' => 'header', 'label' => 'Administration', 'kind' => 'page', 'target' => '/admin', 'icon' => 'gear'], self::CSRF);
         self::assertResponseStatusCodeSame(201);
         self::assertSame(['Accueil', 'Administration'], array_column(self::list($this->json('GET', '/api/menus')['header']), 'label'));
         $this->client->loginUser($member);

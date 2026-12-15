@@ -23,9 +23,9 @@
     "@fontsource-variable/inter": "^5.3.0",
     "@fontsource/jetbrains-mono": "^5.3.0",
     "@fontsource/unifrakturcook": "^5.3.0",
+    "@fortawesome/free-solid-svg-icons": "^7.3.1",
     "es-module-shims": "^2.8.0",
-    "ic-angular-uikit": "^0.3.0",
-    "lucide": "^1.80.0",
+    "ic-angular-uikit": "^0.6.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

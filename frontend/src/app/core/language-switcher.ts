@@ -20,16 +20,16 @@ import { AuthService } from './auth.service';
     @if (i18n.locales().length > 1) {
       @if (mode() === 'menu') {
         <ui-menu orientation="horizontal" [ariaLabel]="'Langue' | t" [landmark]="false">
-          <ui-submenu [label]="current()" icon="lucide:languages">
+          <ui-submenu [label]="current()" icon="fa:language">
             @for (l of i18n.locales(); track l.code) {
-              <button uiMenuItem [icon]="l.code === i18n.locale() ? 'lucide:check' : undefined" [active]="l.code === i18n.locale()"
+              <button uiMenuItem [icon]="l.code === i18n.locale() ? 'fa:check' : undefined" [active]="l.code === i18n.locale()"
                       [attr.aria-current]="l.code === i18n.locale() ? 'true' : null" [attr.lang]="l.code" [disabled]="busy()"
                       (click)="choose(l.code)">{{ l.label }}</button>
             }
           </ui-submenu>
         </ui-menu>
       } @else {
-        <ui-select class="select" size="sm" icon="lucide:languages" [ariaLabel]="'Langue' | t" [options]="options()"
+        <ui-select class="select" size="sm" icon="fa:language" [ariaLabel]="'Langue' | t" [options]="options()"
                    [ngModel]="i18n.locale()" (ngModelChange)="choose($event)" [disabled]="busy()" />
       }
     }

@@ -19,15 +19,15 @@ import { SiteService } from '../../core/site.service';
         <ui-text-field [label]="'Adresse e-mail' | t" [value]="auth.currentUser()?.email ?? ''" readonly />
         <ui-text-field [label]="'Nom affiché' | t" name="displayName" [(ngModel)]="displayName" [maxLength]="80"
                        [hint]="'Visible par les autres membres. Vide = votre adresse e-mail.' | t" />
-        <ui-select [label]="'Thème' | t" name="theme" [options]="themes()" [(ngModel)]="theme" icon="lucide:palette" />
+        <ui-select [label]="'Thème' | t" name="theme" [options]="themes()" [(ngModel)]="theme" icon="fa:palette" />
         @if (i18n.locales().length > 1) {
-          <ui-select [label]="'Langue' | t" name="locale" [options]="locales()" [(ngModel)]="locale" icon="lucide:languages"
+          <ui-select [label]="'Langue' | t" name="locale" [options]="locales()" [(ngModel)]="locale" icon="fa:language"
                      [hint]="'La page est rechargée pour appliquer la langue.' | t" />
         }
         @if (message(); as m) {
           <ui-alert [tone]="m.tone">{{ m.text }}</ui-alert>
         }
-        <button uiButton type="submit" icon="lucide:save" [loading]="saving()">{{ 'Enregistrer' | t }}</button>
+        <button uiButton type="submit" icon="fa:floppy-disk" [loading]="saving()">{{ 'Enregistrer' | t }}</button>
       </form>
     </ui-card>
   `,

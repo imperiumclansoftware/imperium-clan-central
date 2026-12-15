@@ -47,14 +47,14 @@ type Encryption = SmtpSettings['encryption'];
         @if (message(); as m) {
           <ui-alert [tone]="m.tone" dismissible (dismissed)="message.set(null)">{{ m.text }}</ui-alert>
         }
-        <div><button uiButton type="submit" icon="lucide:save" [loading]="saving()">{{ 'Enregistrer' | t }}</button></div>
+        <div><button uiButton type="submit" icon="fa:floppy-disk" [loading]="saving()">{{ 'Enregistrer' | t }}</button></div>
       </form>
 
       <ui-card appearance="outlined" class="test">
         <strong uiCardHeader>{{ 'Tester l’envoi' | t }}</strong>
         <form class="inline" (ngSubmit)="test()">
           <ui-text-field [label]="'Destinataire' | t" name="to" type="email" [(ngModel)]="testTo" />
-          <button uiButton type="submit" variant="outline" icon="lucide:send" [loading]="testing()" [disabled]="!s.enabled || testTo() === ''">
+          <button uiButton type="submit" variant="outline" icon="fa:paper-plane" [loading]="testing()" [disabled]="!s.enabled || testTo() === ''">
             {{ 'Envoyer un e-mail de test' | t }}
           </button>
         </form>

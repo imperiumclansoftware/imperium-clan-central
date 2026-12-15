@@ -373,7 +373,7 @@ final readonly class PluginManifest
             }
             $icon = self::string($item, 'icon', 40, required: false);
             if ('' !== $icon && 1 !== preg_match(self::ICON_PATTERN, $icon)) {
-                throw new InvalidPluginException('Champ "frontend.menu.icon" invalide (nom d’icône Lucide, ex. "calendar").');
+                throw new InvalidPluginException('Champ "frontend.menu.icon" invalide (nom d’icône Font Awesome, ex. "calendar").');
             }
             $permission = self::string($item, 'permission', 64, required: false);
             if ('' !== $permission && !isset($permissions[$permission])) {
@@ -422,7 +422,7 @@ final readonly class PluginManifest
             }
             $icon = self::string($item, 'icon', 40, required: false);
             if ('' !== $icon && 1 !== preg_match(self::ICON_PATTERN, $icon)) {
-                throw new InvalidPluginException('Champ "frontend.widgets.icon" invalide (nom d’icône Lucide).');
+                throw new InvalidPluginException('Champ "frontend.widgets.icon" invalide (nom d’icône Font Awesome).');
             }
             $permission = self::string($item, 'permission', 64, required: false);
             if ('' !== $permission && !isset($permissions[$permission])) {

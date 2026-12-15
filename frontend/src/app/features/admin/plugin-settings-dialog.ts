@@ -54,7 +54,7 @@ type Value = string | number | boolean | null;
       </form>
       <footer uiDialogFooter>
         <button uiButton variant="ghost" (click)="closed.emit()">{{ 'Annuler' | t }}</button>
-        <button uiButton type="submit" form="plugin-settings" icon="lucide:save" [loading]="saving()">{{ 'Enregistrer' | t }}</button>
+        <button uiButton type="submit" form="plugin-settings" icon="fa:floppy-disk" [loading]="saving()">{{ 'Enregistrer' | t }}</button>
       </footer>
     </ui-dialog>
   `,

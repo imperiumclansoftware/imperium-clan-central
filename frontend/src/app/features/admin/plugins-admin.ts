@@ -66,7 +66,7 @@ const STATUS_LABELS: Record<PluginOperation['status'], string> = {
     }
 
     <ui-tabs [ariaLabel]="'Gestion des plugins' | t" [(selectedIndex)]="tab">
-      <ui-tab [label]="'Market' | t" icon="lucide:store">
+      <ui-tab [label]="'Market' | t" icon="fa:store">
         <div class="market-bar">
           @if (market(); as m) {
             <span>
@@ -80,10 +80,10 @@ const STATUS_LABELS: Record<PluginOperation['status'], string> = {
               }
             </span>
           }
-          <button uiButton variant="outline" size="sm" icon="lucide:settings" (click)="editMarket.set(true)">{{ 'Configurer le market' | t }}</button>
+          <button uiButton variant="outline" size="sm" icon="fa:gear" (click)="editMarket.set(true)">{{ 'Configurer le market' | t }}</button>
         </div>
         <div class="toolbar">
-          <ui-text-field [label]="'Rechercher' | t" type="search" prefixIcon="lucide:search" [ngModel]="query()"
+          <ui-text-field [label]="'Rechercher' | t" type="search" prefixIcon="fa:magnifying-glass" [ngModel]="query()"
                          (ngModelChange)="search($event)" clearable />
         </div>
         @if (catalogError()) {
@@ -109,10 +109,10 @@ const STATUS_LABELS: Record<PluginOperation['status'], string> = {
           </ng-template>
           <ng-template uiCell="actions" [uiCellOf]="catalog()" let-item>
             @if (!item.installedVersion) {
-              <button uiButton size="sm" icon="lucide:download" [loading]="busy(item.id)" [disabled]="busy(item.id)"
+              <button uiButton size="sm" icon="fa:download" [loading]="busy(item.id)" [disabled]="busy(item.id)"
                       (click)="run('install', item.id, item.latestVersion)">{{ 'Installer' | t }}</button>
             } @else if (item.installedVersion !== item.latestVersion) {
-              <button uiButton size="sm" variant="outline" icon="lucide:refresh-cw" [loading]="busy(item.id)"
+              <button uiButton size="sm" variant="outline" icon="fa:rotate" [loading]="busy(item.id)"
                       [disabled]="busy(item.id)" (click)="run('update', item.id, item.latestVersion)">
                 {{ 'Mettre à jour' | t }}
               </button>
@@ -122,7 +122,7 @@ const STATUS_LABELS: Record<PluginOperation['status'], string> = {
         </ui-table>
       </ui-tab>
 
-      <ui-tab [label]="'Installés' | t" icon="lucide:blocks">
+      <ui-tab [label]="'Installés' | t" icon="fa:cubes">
         <ui-table [data]="installed()" [columns]="installedColumns" [caption]="'Plugins installés sur cette instance' | t">
           <ng-template uiCell="name" [uiCellOf]="installed()" let-plugin>
             <strong>{{ plugin.name }}</strong>
@@ -161,17 +161,17 @@ const STATUS_LABELS: Record<PluginOperation['status'], string> = {
           <ng-template uiCell="actions" [uiCellOf]="installed()" let-plugin>
             <div class="actions">
               @if (plugin.enabled) {
-                <button uiButton size="sm" variant="outline" icon="lucide:power-off" [disabled]="busy(plugin.id)"
+                <button uiButton size="sm" variant="outline" icon="fa:toggle-off" [disabled]="busy(plugin.id)"
                         (click)="run('disable', plugin.id)">{{ 'Désactiver' | t }}</button>
               } @else {
-                <button uiButton size="sm" variant="outline" icon="lucide:power" [disabled]="busy(plugin.id)"
+                <button uiButton size="sm" variant="outline" icon="fa:toggle-on" [disabled]="busy(plugin.id)"
                         (click)="run('enable', plugin.id)">{{ 'Activer' | t }}</button>
               }
               @if (plugin.hasSettings) {
-                <button uiButton size="sm" variant="outline" icon="lucide:sliders-horizontal" (click)="settingsOf.set(plugin)"
+                <button uiButton size="sm" variant="outline" icon="fa:sliders" (click)="settingsOf.set(plugin)"
                         [attr.aria-label]="'Réglages de {name}' | t: { name: plugin.name }">{{ 'Réglages' | t }}</button>
               }
-              <button uiButton size="sm" variant="danger" icon="lucide:trash-2" [disabled]="busy(plugin.id)"
+              <button uiButton size="sm" variant="danger" icon="fa:trash-can" [disabled]="busy(plugin.id)"
                       (click)="toUninstall.set(plugin)">{{ 'Désinstaller' | t }}</button>
             </div>
           </ng-template>
@@ -179,7 +179,7 @@ const STATUS_LABELS: Record<PluginOperation['status'], string> = {
         </ui-table>
       </ui-tab>
 
-      <ui-tab [label]="'Historique' | t" icon="lucide:refresh-cw">
+      <ui-tab [label]="'Historique' | t" icon="fa:rotate">
         <ui-table [data]="operations()" [columns]="operationColumns" [caption]="'Dernières opérations' | t">
           <ng-template uiCell="type" [uiCellOf]="operations()" let-op>{{ label(op.type) }}</ng-template>
           <ng-template uiCell="status" [uiCellOf]="operations()" let-op>

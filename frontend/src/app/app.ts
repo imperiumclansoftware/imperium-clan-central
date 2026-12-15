@@ -14,6 +14,7 @@ import { ADMIN_PERMISSIONS, DOCS_PERMISSION } from './core/permissions';
 import { PluginService } from './core/plugin.service';
 import { sessionLoader } from './core/session';
 import { SiteService } from './core/site.service';
+import { appIcon } from './core/icons';
 
 @Component({
   selector: 'app-root',
@@ -39,7 +40,7 @@ import { SiteService } from './core/site.service';
         <ui-app-bar>
           <div uiAppBarStart class="brand">
             @if (menus.menus().left.length > 0) {
-              <button uiButton variant="ghost" iconOnly icon="lucide:menu" [attr.aria-label]="'Menu secondaire' | t" [uiSidebarToggle]="left"></button>
+              <button uiButton variant="ghost" iconOnly icon="fa:bars" [attr.aria-label]="'Menu secondaire' | t" [uiSidebarToggle]="left"></button>
             }
             <a routerLink="/" class="brand__name">{{ site.site().siteName }}</a>
           </div>
@@ -52,15 +53,15 @@ import { SiteService } from './core/site.service';
             <app-theme-switcher />
             <app-language-switcher />
             <ui-menu orientation="horizontal" [ariaLabel]="'Mon compte' | t" [landmark]="false">
-              <ui-submenu [label]="auth.currentUser()?.displayName ?? ''" icon="lucide:user">
-                <a uiMenuItem icon="lucide:user" routerLink="/account">{{ 'Mon compte' | t }}</a>
+              <ui-submenu [label]="auth.currentUser()?.displayName ?? ''" icon="fa:user">
+                <a uiMenuItem icon="fa:user" routerLink="/account">{{ 'Mon compte' | t }}</a>
                 @if (canAdmin()) {
-                  <a uiMenuItem icon="lucide:settings" routerLink="/admin">{{ 'Administration' | t }}</a>
+                  <a uiMenuItem icon="fa:gear" routerLink="/admin">{{ 'Administration' | t }}</a>
                 }
                 @if (auth.can(docsPermission)) {
-                  <a uiMenuItem icon="lucide:book-open" routerLink="/docs">{{ 'Documentation technique' | t }}</a>
+                  <a uiMenuItem icon="fa:book-open" routerLink="/docs">{{ 'Documentation technique' | t }}</a>
                 }
-                <button uiMenuItem icon="lucide:log-out" (click)="logout()">{{ 'Se déconnecter' | t }}</button>
+                <button uiMenuItem icon="fa:right-from-bracket" (click)="logout()">{{ 'Se déconnecter' | t }}</button>
               </ui-submenu>
             </ui-menu>
           </div>
@@ -123,9 +124,9 @@ export class App {
   /** Raccourci du menu utilisateur : un droit d'administration du cœur ou d'une page de plugin d'administration. */
   protected readonly canAdmin = computed(() => this.auth.canAny([...ADMIN_PERMISSIONS, ...this.plugins.adminPermissions()]));
 
-  /** Icône d'une entrée de menu (nom Lucide validé côté serveur). */
+  /** Icône d'une entrée de menu (nom Font Awesome validé côté serveur ; anciens noms Lucide acceptés). */
   protected icon(name: string | null): string {
-    return `lucide:${name ?? 'puzzle'}`;
+    return appIcon(name);
   }
 
   protected logout(): void {

@@ -37,7 +37,8 @@ ARG PHP_MIN_VERSION=8.4.27
 RUN php -r 'exit(version_compare(PHP_VERSION, getenv("PHP_MIN_VERSION"), ">=") ? 0 : 1);' \
     || { echo "PHP $(php -r 'echo PHP_VERSION;') trop ancien : $PHP_MIN_VERSION minimum. Reconstruisez avec --pull." >&2; exit 1; }
 
-RUN install-php-extensions pdo_pgsql intl zip opcache \
+# gd : lecture des images par les plugins (ex. empreintes visuelles des doublons de la galerie des célébrités).
+RUN install-php-extensions pdo_pgsql intl zip opcache gd \
     && apk add --no-cache curl libcap-utils \
     && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 COPY docker/php.ini $PHP_INI_DIR/conf.d/zz-icc.ini

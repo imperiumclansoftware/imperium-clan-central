@@ -22,7 +22,7 @@ import { SiteService } from '../../../core/site.service';
         <ui-card appearance="outlined">
           <strong uiCardHeader>{{ 'Thèmes' | t }}</strong>
           <ui-select [label]="'Thème par défaut' | t" name="defaultTheme" [options]="themeOptions()" [(ngModel)]="defaultTheme"
-                     icon="lucide:palette" [hint]="'Utilisé à la connexion et pour les membres qui n’en ont pas choisi.' | t" />
+                     icon="fa:palette" [hint]="'Utilisé à la connexion et pour les membres qui n’en ont pas choisi.' | t" />
           <fieldset class="themes">
             <legend>{{ 'Thèmes proposés aux utilisateurs' | t }}</legend>
             @for (theme of s.themes; track theme.name) {
@@ -35,7 +35,7 @@ import { SiteService } from '../../../core/site.service';
         @if (message(); as m) {
           <ui-alert [tone]="m.tone" dismissible (dismissed)="message.set(null)">{{ m.text }}</ui-alert>
         }
-        <div><button uiButton type="submit" icon="lucide:save" [loading]="saving()">{{ 'Enregistrer' | t }}</button></div>
+        <div><button uiButton type="submit" icon="fa:floppy-disk" [loading]="saving()">{{ 'Enregistrer' | t }}</button></div>
       </form>
     }
   `,

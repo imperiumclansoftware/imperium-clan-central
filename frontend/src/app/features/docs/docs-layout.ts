@@ -14,10 +14,10 @@ import { DocsApiService } from '../../core/docs-api.service';
     <div class="docs">
       <nav class="docs__nav" [attr.aria-label]="'Plugins documentés' | t">
         <ui-menu [ariaLabel]="'Documentation' | t" [landmark]="false">
-          <a uiMenuItem icon="lucide:book-open" routerLink="/docs" routerLinkActive #home="routerLinkActive"
+          <a uiMenuItem icon="fa:book-open" routerLink="/docs" routerLinkActive #home="routerLinkActive"
              [routerLinkActiveOptions]="{ exact: true }" [active]="home.isActive">{{ 'Documentation technique' | t }}</a>
           @for (plugin of plugins.value() ?? []; track plugin.id) {
-            <a uiMenuItem icon="lucide:puzzle" [routerLink]="['/docs', plugin.id]" routerLinkActive #rla="routerLinkActive"
+            <a uiMenuItem icon="fa:puzzle-piece" [routerLink]="['/docs', plugin.id]" routerLinkActive #rla="routerLinkActive"
                [active]="rla.isActive">{{ plugin.name }}</a>
           }
         </ui-menu>

@@ -22,7 +22,7 @@ type Editing = { readonly mode: 'create' } | { readonly mode: 'edit'; readonly u
   template: `
     <header class="head">
       <h1>{{ 'Utilisateurs' | t }}</h1>
-      <button uiButton icon="lucide:user-plus" (click)="openCreate()">{{ 'Nouvel utilisateur' | t }}</button>
+      <button uiButton icon="fa:user-plus" (click)="openCreate()">{{ 'Nouvel utilisateur' | t }}</button>
     </header>
 
     @if (notice(); as n) {
@@ -30,7 +30,7 @@ type Editing = { readonly mode: 'create' } | { readonly mode: 'edit'; readonly u
     }
 
     <div class="toolbar">
-      <ui-text-field [label]="'Rechercher' | t" type="search" prefixIcon="lucide:search" clearable [ngModel]="query()" (ngModelChange)="search($event)" />
+      <ui-text-field [label]="'Rechercher' | t" type="search" prefixIcon="fa:magnifying-glass" clearable [ngModel]="query()" (ngModelChange)="search($event)" />
     </div>
 
     <ui-table [data]="users()" [columns]="columns" [caption]="'Comptes' | t" paginated manualPagination [totalItems]="total()"
@@ -52,9 +52,9 @@ type Editing = { readonly mode: 'create' } | { readonly mode: 'edit'; readonly u
       </ng-template>
       <ng-template uiCell="actions" [uiCellOf]="users()" let-u>
         <span class="actions">
-          <button uiButton size="sm" variant="ghost" iconOnly icon="lucide:pencil" [attr.aria-label]="'Modifier {name}' | t: { name: u.email }" (click)="openEdit(u)"></button>
-          <button uiButton size="sm" variant="ghost" iconOnly icon="lucide:key-round" [attr.aria-label]="'Nouveau mot de passe pour {name}' | t: { name: u.email }" (click)="passwordFor.set(u)"></button>
-          <button uiButton size="sm" variant="ghost" iconOnly icon="lucide:trash-2" [attr.aria-label]="'Supprimer {name}' | t: { name: u.email }"
+          <button uiButton size="sm" variant="ghost" iconOnly icon="fa:pencil" [attr.aria-label]="'Modifier {name}' | t: { name: u.email }" (click)="openEdit(u)"></button>
+          <button uiButton size="sm" variant="ghost" iconOnly icon="fa:key" [attr.aria-label]="'Nouveau mot de passe pour {name}' | t: { name: u.email }" (click)="passwordFor.set(u)"></button>
+          <button uiButton size="sm" variant="ghost" iconOnly icon="fa:trash-can" [attr.aria-label]="'Supprimer {name}' | t: { name: u.email }"
                   [disabled]="u.id === auth.currentUser()?.id" (click)="toDelete.set(u)"></button>
         </span>
       </ng-template>
@@ -86,7 +86,7 @@ type Editing = { readonly mode: 'create' } | { readonly mode: 'edit'; readonly u
       </form>
       <footer uiDialogFooter>
         <button uiButton variant="ghost" (click)="editing.set(null)">{{ 'Annuler' | t }}</button>
-        <button uiButton type="submit" form="user-form" icon="lucide:save" [loading]="saving()">{{ 'Enregistrer' | t }}</button>
+        <button uiButton type="submit" form="user-form" icon="fa:floppy-disk" [loading]="saving()">{{ 'Enregistrer' | t }}</button>
       </footer>
     </ui-dialog>
 

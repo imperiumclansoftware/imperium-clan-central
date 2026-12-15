@@ -8,6 +8,7 @@ import { UnavailableWidget } from '../features/home/widgets/unavailable-widget';
 import { WelcomeWidget } from '../features/home/widgets/welcome-widget';
 import { AuthService } from './auth.service';
 import { ActivePlugin, PluginService, loadPluginWidgets } from './plugin.service';
+import { appIcon } from './icons';
 
 export interface DashboardState {
   /** Disposition du membre (null : jamais personnalisée ou réinitialisée). */
@@ -43,25 +44,25 @@ export class DashboardService {
     const core: UiWidgetDefinition<object>[] = [
       {
         type: 'core--welcome', title: this.i18n.t(i18nKey('Bienvenue')), description: this.i18n.t(i18nKey('Nom du site, salutation et date du jour.')),
-        icon: 'lucide:house', category: CORE_CATEGORY, component: WelcomeWidget, defaultSize: { w: 12, h: 2 }, minW: 3, minH: 2, maxInstances: 1,
+        icon: 'fa:house', category: CORE_CATEGORY, component: WelcomeWidget, defaultSize: { w: 12, h: 2 }, minW: 3, minH: 2, maxInstances: 1,
       },
       {
         type: 'core--modules', title: this.i18n.t(i18nKey('Modules')), description: this.i18n.t(i18nKey('Raccourcis vers les pages des plugins.')),
-        icon: 'lucide:blocks', category: CORE_CATEGORY, component: ModulesWidget, defaultSize: { w: 12, h: 2 }, minW: 3, minH: 2, maxInstances: 1,
+        icon: 'fa:cubes', category: CORE_CATEGORY, component: ModulesWidget, defaultSize: { w: 12, h: 2 }, minW: 3, minH: 2, maxInstances: 1,
       },
     ];
-    const categories: UiWidgetCategory[] = [{ name: CORE_CATEGORY, icon: 'lucide:house' }];
+    const categories: UiWidgetCategory[] = [{ name: CORE_CATEGORY, icon: 'fa:house' }];
     const withWidgets = this.plugins.plugins().filter((p) => p.widgetsModule && p.widgets.some((w) => !w.permission || this.auth.can(w.permission)));
     const loaded = await Promise.all(withWidgets.map(async (plugin) => ({ plugin, components: await this.load(plugin) })));
     const fromPlugins = loaded.flatMap(({ plugin, components }) => {
-      categories.push({ name: plugin.name, icon: 'lucide:puzzle' });
+      categories.push({ name: plugin.name, icon: 'fa:puzzle-piece' });
       return plugin.widgets
         .filter((w) => !w.permission || this.auth.can(w.permission))
         .map((w): UiWidgetDefinition<object> => ({
           type: DashboardService.type(plugin.id, w.code),
           title: w.title,
           description: w.description,
-          icon: `lucide:${w.icon ?? 'puzzle'}`,
+          icon: appIcon(w.icon),
           category: plugin.name,
           component: (components[w.code] as Type<unknown> | undefined) ?? UnavailableWidget,
           defaultSize: w.defaultSize,

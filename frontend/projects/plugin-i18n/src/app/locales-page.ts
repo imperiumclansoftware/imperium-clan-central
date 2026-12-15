@@ -37,13 +37,13 @@ const SAMPLE_AMOUNT = 1234.5;
                 <ui-text-field [label]="'Nom affiché' | t" [name]="'label' + $index" [ngModel]="l.label" (ngModelChange)="edit($index, { label: $event })"
                                [maxLength]="40" [hint]="l.code === source() ? ('Langue source, toujours proposée.' | t) : ''" />
                 @if (l.code !== source()) {
-                  <button uiButton type="button" variant="ghost" icon="lucide:trash-2" (click)="remove($index)"
+                  <button uiButton type="button" variant="ghost" icon="fa:trash-can" (click)="remove($index)"
                           [attr.aria-label]="'Retirer la langue {name}' | t: { name: l.label || l.code }"></button>
                 }
               </li>
             }
           </ul>
-          <button uiButton type="button" variant="outline" size="sm" icon="lucide:plus" (click)="add()">{{ 'Ajouter une langue' | t }}</button>
+          <button uiButton type="button" variant="outline" size="sm" icon="fa:plus" (click)="add()">{{ 'Ajouter une langue' | t }}</button>
         </ui-card>
 
         <ui-card appearance="outlined">
@@ -74,7 +74,7 @@ const SAMPLE_AMOUNT = 1234.5;
         </ui-card>
 
         <div class="actions">
-          <button uiButton type="submit" icon="lucide:save" [disabled]="saving()">{{ 'Enregistrer' | t }}</button>
+          <button uiButton type="submit" icon="fa:floppy-disk" [disabled]="saving()">{{ 'Enregistrer' | t }}</button>
         </div>
       </form>
     }

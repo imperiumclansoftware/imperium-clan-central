@@ -2,11 +2,11 @@
     "schema": 1,
     "id": "imperium.logs",
     "name": "Journaux",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "type": "admin",
     "description": "Consultez les journaux de l’application depuis l’Administration : filtres par niveau, canal, période et texte, détail et contexte de chaque entrée, purge, durée de conservation et niveau de journalisation réglables.",
     "vendor": "Imperium Clan Software",
-    "core": "^0.1",
+    "core": "^0.2",
     "backend": {
         "namespace": "Plugin\\Imperium\\Logs\\",
         "bundle": "Plugin\\Imperium\\Logs\\LogsPlugin"
@@ -35,7 +35,7 @@
             {
                 "label": "Journaux",
                 "path": "",
-                "icon": "scroll-text",
+                "icon": "scroll",
                 "permission": "view"
             }
         ]

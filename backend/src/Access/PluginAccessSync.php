@@ -66,7 +66,7 @@ final readonly class PluginAccessSync
         $menuItemsToCreate = PluginType::Feature === $manifest->type ? $manifest->menu : [];
         foreach ($menuItemsToCreate as $declared) {
             $target = $manifest->id.('' !== $declared->path ? '/'.$declared->path : '');
-            $icon = null !== $declared->icon && \in_array($declared->icon, CorePages::ICONS, true) ? $declared->icon : 'puzzle';
+            $icon = CorePages::icon($declared->icon) ?? 'puzzle-piece';
             $permission = null !== $declared->permission ? $manifest->permissionCode($declared->permission) : null;
             if (isset($menuItems[$target])) {
                 $item = $menuItems[$target];

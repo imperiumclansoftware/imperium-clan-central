@@ -13,7 +13,7 @@ import { AuthService } from '../../../core/auth.service';
   template: `
     <header class="head">
       <h1>{{ 'Rôles et droits' | t }}</h1>
-      <button uiButton icon="lucide:plus" (click)="open(null)">{{ 'Nouveau rôle' | t }}</button>
+      <button uiButton icon="fa:plus" (click)="open(null)">{{ 'Nouveau rôle' | t }}</button>
     </header>
     <p class="muted">
       {{ 'Un rôle regroupe des droits ; attribuez les rôles aux comptes dans « Utilisateurs ». Les plugins peuvent ajouter leurs
@@ -41,10 +41,10 @@ import { AuthService } from '../../../core/auth.service';
             · {{ '{count} utilisateur(s)' | t: { count: role.users } }}
           </p>
           <div class="actions">
-            <button uiButton size="sm" variant="outline" icon="lucide:pencil" [disabled]="role.allPermissions || role.source !== 'core'"
+            <button uiButton size="sm" variant="outline" icon="fa:pencil" [disabled]="role.allPermissions || role.source !== 'core'"
                     [attr.title]="role.source !== 'core' ? ('Rôle fourni par le plugin : ses droits suivent ses versions' | t) : null" (click)="open(role)">{{ 'Modifier' | t }}</button>
             @if (!role.system) {
-              <button uiButton size="sm" variant="ghost" icon="lucide:trash-2" (click)="toDelete.set(role)">{{ 'Supprimer' | t }}</button>
+              <button uiButton size="sm" variant="ghost" icon="fa:trash-can" (click)="toDelete.set(role)">{{ 'Supprimer' | t }}</button>
             }
           </div>
         </ui-card>
@@ -68,7 +68,7 @@ import { AuthService } from '../../../core/auth.service';
       </form>
       <footer uiDialogFooter>
         <button uiButton variant="ghost" (click)="dialogOpen.set(false)">{{ 'Annuler' | t }}</button>
-        <button uiButton type="submit" form="role-form" icon="lucide:save" [loading]="saving()">{{ 'Enregistrer' | t }}</button>
+        <button uiButton type="submit" form="role-form" icon="fa:floppy-disk" [loading]="saving()">{{ 'Enregistrer' | t }}</button>
       </footer>
     </ui-dialog>
 

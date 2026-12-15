@@ -36,8 +36,13 @@ publiée (tag `<id>@<version>`) à une release GitHub / GitLab, importée ensuit
 - Un remote Native Federation dont le `name` est l'identifiant du plugin (`federation.config.mjs`).
 - Il expose `./routes`, qui exporte `routes: Routes`, montées sous `/p/{id}`.
 - Partagez les mêmes dépendances que l'hôte (`fromPackageJson`, `singleton`, `strictVersion`) : Angular,
-  RxJS, `ic-angular-uikit`, `lucide`. Ne fournissez pas `provideHttpClient` dans les routes : le
+  RxJS, `ic-angular-uikit` (0.6 depuis le cœur 0.2.0). Ne fournissez pas `provideHttpClient` dans les routes : le
   `HttpClient` de l'hôte porte déjà le cookie de session, le XSRF et la redirection 401.
+- Icônes : Font Awesome Free en SVG (ADR 0015). Le jeu `fa:` de l'hôte (`frontend/src/app/core/icons.ts`) est
+  utilisable tel quel ; pour une autre icône, importez-la de `@fortawesome/free-solid-svg-icons` et déclarez votre
+  propre jeu (`provideUiIcons([fontAwesomeSvg([faWrench], 'monplugin')])`, puis `monplugin:wrench`). Ne nommez pas
+  votre jeu `fa` : il masquerait celui de l'hôte. `@fortawesome/*` n'est pas partagé (`skip` dans
+  `federation.config.mjs`) : chaque bundle n'embarque que ses icônes.
 - Appelez votre API par `/api/ext/{id}/…`. Aucun `innerHTML` ni `bypassSecurityTrust*` : la CSP impose
   Trusted Types.
 

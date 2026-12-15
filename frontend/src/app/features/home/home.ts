@@ -34,12 +34,12 @@ type SaveState = 'loading' | 'default' | 'saving' | 'saved' | 'error';
                     [otherCategoryLabel]="'Autres' | t" (layoutChange)="scheduleSave($event)">
         <p uiDashboardToolbar class="status" role="status">{{ statusText() }}</p>
         <section uiDashboardConfig class="config">
-          <button uiButton type="button" variant="outline" size="sm" icon="lucide:rotate-ccw" (click)="reset()">
+          <button uiButton type="button" variant="outline" size="sm" icon="fa:rotate-left" (click)="reset()">
             {{ 'Rétablir la disposition par défaut' | t }}
           </button>
           @if (canSetDefault()) {
             <p class="muted">{{ 'Administrateur : la disposition par défaut du site est proposée aux nouveaux comptes et à ceux qui la rétablissent.' | t }}</p>
-            <button uiButton type="button" variant="outline" size="sm" icon="lucide:save" (click)="saveAsDefault()">
+            <button uiButton type="button" variant="outline" size="sm" icon="fa:floppy-disk" (click)="saveAsDefault()">
               {{ 'En faire la disposition du site' | t }}
             </button>
             <button uiButton type="button" variant="ghost" size="sm" (click)="resetDefault()">

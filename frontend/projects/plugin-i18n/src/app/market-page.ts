@@ -16,7 +16,7 @@ import { API, Contribution, ContributionStatus, DOMAIN, MarketOverview, Pack, ST
   template: `
     <header class="head">
       <h1>{{ 'Traductions sur le market' | t }}</h1>
-      <button uiButton variant="outline" icon="lucide:refresh-cw" (click)="load()">{{ 'Actualiser' | t }}</button>
+      <button uiButton variant="outline" icon="fa:rotate" (click)="load()">{{ 'Actualiser' | t }}</button>
     </header>
 
     @if (notice(); as n) {
@@ -41,7 +41,7 @@ import { API, Contribution, ContributionStatus, DOMAIN, MarketOverview, Pack, ST
           <form class="push" (ngSubmit)="push()">
             <ui-select [label]="'Domaine' | t" name="domain" [options]="domainOptions()" [(ngModel)]="pushDomain" />
             <ui-select [label]="'Langue' | t" name="locale" [options]="localeOptions()" [(ngModel)]="pushLocale" />
-            <button uiButton type="submit" icon="lucide:upload" [disabled]="busy()">{{ 'Envoyer à la modération' | t }}</button>
+            <button uiButton type="submit" icon="fa:upload" [disabled]="busy()">{{ 'Envoyer à la modération' | t }}</button>
           </form>
         }
       </ui-card>
@@ -52,7 +52,7 @@ import { API, Contribution, ContributionStatus, DOMAIN, MarketOverview, Pack, ST
         <ui-table [data]="d.packs" [columns]="packColumns()" [caption]="'Paquets de traductions validés' | t" dense>
           <ng-template uiCell="name" [uiCellOf]="d.packs" let-p>{{ p.name }} <code class="muted">{{ p.domain }}</code></ng-template>
           <ng-template uiCell="actions" [uiCellOf]="d.packs" let-p>
-            <button uiButton size="sm" variant="outline" icon="lucide:download" [disabled]="busy()" (click)="pull(p)"
+            <button uiButton size="sm" variant="outline" icon="fa:download" [disabled]="busy()" (click)="pull(p)"
                     [attr.aria-label]="'Importer {name} ({locale})' | t: { name: p.name, locale: p.locale }">{{ 'Importer' | t }}</button>
           </ng-template>
           <ng-template uiTableEmpty><p>{{ 'Aucun paquet validé pour le moment.' | t }}</p></ng-template>
