@@ -25,7 +25,7 @@
     "@fontsource/unifrakturcook": "^5.3.0",
     "@fortawesome/free-solid-svg-icons": "^7.3.1",
     "es-module-shims": "^2.8.0",
-    "ic-angular-uikit": "^0.6.0",
+    "ic-angular-uikit": "^0.6.1",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

@@ -98,8 +98,10 @@ yt-dlp évolue souvent : faites régulièrement `docker compose pull`.
 
 | Tag | Contenu |
 |---|---|
-| `0.2.0-media`, `media` | Même version que `0.2.0`, avec ffmpeg, yt-dlp et gallery-dl pour le plugin de téléchargement (`imperium.downloader`) |
-| `0.2.0`, `latest` | Icônes Font Awesome (ic-angular-uikit 0.6.0, les plugins doivent demander le cœur `^0.2`), extension PHP GD (détection des doublons de la galerie Célébrités) |
+| `0.2.1-media`, `media` | Même version que `0.2.1`, avec ffmpeg, yt-dlp et gallery-dl pour le plugin de téléchargement (`imperium.downloader`) |
+| `0.2.1`, `latest` | ic-angular-uikit 0.6.1 : plus de barre de défilement verticale sous les onglets, libellés des graphiques horizontaux non tronqués |
+| `0.2.0-media` | Même version que `0.2.0`, avec ffmpeg, yt-dlp et gallery-dl pour le plugin de téléchargement (`imperium.downloader`) |
+| `0.2.0` | Icônes Font Awesome (ic-angular-uikit 0.6.0, les plugins doivent demander le cœur `^0.2`), extension PHP GD (détection des doublons de la galerie Célébrités) |
 | `0.1.9-media` | Même version que `0.1.9`, avec ffmpeg, yt-dlp et gallery-dl pour le plugin de téléchargement (`imperium.downloader`) |
 | `0.1.9` | Contrat `FileProvider` (plugin Fichiers), dépendances facultatives entre plugins ; les plugins hors cœur sont livrés par le dépôt imperium-clan-plugins via le market |
 | `0.1.7-media` | Même version que `0.1.7`, avec ffmpeg, yt-dlp et gallery-dl pour le plugin de téléchargement (`imperium.downloader`) |
